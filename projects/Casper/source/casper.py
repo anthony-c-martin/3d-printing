@@ -4,7 +4,7 @@ from math import isclose
 from pathlib import Path
 
 from build123d import (
-    Circle, Compound, Face, Mesher, Pos, SlotCenterToCenter, Solid, Wire,
+    Circle, Color, Compound, Face, Mesher, Pos, SlotCenterToCenter, Solid, Wire,
     export_step, extrude,
 )
 from PIL import Image, ImageDraw
@@ -27,7 +27,8 @@ travel = 12
 hanger_from_top = 25
 
 root = Path(__file__).parent
-output = root / "output" / "casper"
+project = root.parent
+output = project.parents[1] / "output" / "casper"
 output.mkdir(parents=True, exist_ok=True)
 
 # The trace uses image coordinates, with the exterior first and holes following.
@@ -52,6 +53,12 @@ plates = {
         "eyes": 1.2, "nose": 1.2,
     },
 }
+colors = {"gray": "#85899d", "pink": "#fc1686", "orange": "#ff7400", "blue": "#005bf1"}
+layers = {
+    "back": ["rim", "panel", "corner_o", "corner_b"],
+    "rim": ["badge"], "panel": ["dog"], "badge": ["script"],
+    "dog": ["patches", "fur", "pink"], "patches": ["eyes"], "pink": ["nose"],
+}
 
 
 def check_layout():
@@ -62,11 +69,7 @@ def check_layout():
         shapes = [p for name in names for p in parts[name]]
         if min(a.distance(b) for a, b in combinations(shapes, 2)) < 0.28:
             raise ValueError(f"Insufficient assembly gap: {names}")
-    for support, names in {
-        "back": ["rim", "panel", "corner_o", "corner_b"],
-        "rim": ["badge"], "panel": ["dog"], "badge": ["script"],
-        "dog": ["patches", "fur", "pink"], "patches": ["eyes"], "pink": ["nose"],
-    }.items():
+    for support, names in layers.items():
         base = union_all(parts[support])
         for name in names:
             if not base.covers(union_all(parts[name])):
@@ -119,12 +122,31 @@ def export_plate(label, groups):
     mesh.add_shape(solids)
     mesh.write(output / f"{label}.3mf")
     print(f"{label}: {len(solids)} pieces, {sum(s.volume for s in solids):.2f} mm^3")
+    return solids
+
+
+def export_assembly(batches):
+    thickness = {name: size for groups in plates.values() for name, size in groups.items()}
+    elevation = {"back": 0}
+    for support, names in layers.items():
+        for name in names:
+            elevation[name] = elevation[support] + thickness[support]
+
+    pieces = []
+    for label, solids in batches.items():
+        for solid in solids:
+            name = solid.label.rsplit("_", 1)[0]
+            piece = Pos(0, 0, elevation[name]) * solid
+            piece.color = Color(colors[label.split("_")[1]])
+            pieces.append(piece)
+    assembly = Compound(children=pieces, label="Casper")
+    if not export_step(assembly, project / "assembly.step"):
+        raise RuntimeError("Assembly STEP export failed")
 
 
 def placement_guide():
     pixels_per_mm = 10
     image = Image.new("RGB", (2100, 2970), "white")
-    colors = {"gray": "#85899d", "pink": "#fc1686", "orange": "#ff7400", "blue": "#005bf1"}
     for name, polygons in parts.items():
         plate = next(label for label, groups in plates.items() if name in groups)
         mask = Image.new("1", image.size)
@@ -134,14 +156,13 @@ def placement_guide():
                 draw.polygon([(1050 + x * pixels_per_mm, 1485 - y * pixels_per_mm)
                               for x, y in ring.coords], fill=int(i == 0))
         image.paste(colors[plate.split("_")[1]], mask=mask)
-    image.save(output / "placement.pdf", resolution=25.4 * pixels_per_mm, quality=98)
+    image.save(project / "placement.pdf", resolution=25.4 * pixels_per_mm, quality=98)
     image.crop((0, 435, 2100, 2535)).resize((840, 840), Image.Resampling.LANCZOS).save(
-        output / "casper.png"
+        project / "previews" / "casper.png"
     )
 
 
 if __name__ == "__main__":
     check_layout()
     placement_guide()
-    for label, groups in plates.items():
-        export_plate(label, groups)
+    export_assembly({label: export_plate(label, groups) for label, groups in plates.items()})

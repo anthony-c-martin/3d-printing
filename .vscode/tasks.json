@@ -2,27 +2,35 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "Build spacer",
+            "label": "Build Casper",
             "type": "process",
             "command": "${workspaceFolder}/.venv/bin/python",
-            "args": ["spacer.py"],
+            "args": ["projects/Casper/source/casper.py"],
             "problemMatcher": []
         },
         {
-            "label": "Build and check spacer",
-            "dependsOn": "Build spacer",
+            "label": "Package Casper",
+            "dependsOn": "Build Casper",
             "type": "process",
             "command": "${workspaceFolder}/.venv/bin/python",
-            "args": ["check_3mf.py", "output/spacer.3mf"],
+            "args": ["projects/Casper/source/package_project.py"],
+            "problemMatcher": []
+        },
+        {
+            "label": "Build and check Casper",
+            "dependsOn": "Package Casper",
+            "type": "process",
+            "command": "${workspaceFolder}/.venv/bin/python",
+            "args": ["check_3mf.py", "output/casper/Casper.3mf"],
             "group": { "kind": "build", "isDefault": true },
             "problemMatcher": []
         },
         {
-            "label": "Preview spacer in Bambu Studio",
-            "dependsOn": "Build and check spacer",
+            "label": "Preview Casper in Bambu Studio",
+            "dependsOn": "Build and check Casper",
             "type": "process",
             "command": "/usr/bin/open",
-            "args": ["-a", "/Applications/BambuStudio.app", "output/spacer.3mf"],
+            "args": ["-a", "/Applications/BambuStudio.app", "output/casper/Casper.3mf"],
             "problemMatcher": []
         }
     ]

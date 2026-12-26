@@ -3,7 +3,7 @@ name: print-3mf
 description: Author parametric printable parts, export STEP and 3MF, and inspect exported meshes in this workspace.
 ---
 
-Use `.venv/bin/python` from the workspace root. Use `spacer.py` as a working
+Use `.venv/bin/python` from the workspace root. Use `projects/Casper/source/casper.py` as a working
 build123d example. Create a separate descriptive script per design, with
 dimensions in millimeters at the top. Ask for missing fit-critical dimensions
 and distinguish nominal measurements from clearance.

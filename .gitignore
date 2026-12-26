@@ -1,4 +1,5 @@
 .bootstrap/
 .DS_Store
+/output/casper/
 .venv/
 __pycache__/
