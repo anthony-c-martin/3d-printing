@@ -5,14 +5,16 @@ Saved profile: Bambu Lab P2S 0.4 nozzle, 0.20mm Standard @BBL P2S, 15% sparse in
 
 ![Assembled relief](previews/assembly.png)
 
-**200 x 197.3 x 14.2 mm before glue.** [Front view](previews/casper.png) ·
+**200 x 197.3 x 10.2 mm before glue.** [Front view](previews/casper.png) ·
 [Full-size placement guide](placement.pdf) · [Color assembly STEP](assembly.step)
 
 Print each plate separately at 100%. No mid-print filament changes are
 needed. Keep the parts in their saved positions to help identify them.
 Check the fur tips, lettering and tiny nostrils in the slicer. Avoid
-overlapping brims. The backing prints keyhole-down: inspect the 10 mm
-bridge at Z = 6.4 mm and avoid trapping support inside the pocket.
+overlapping brims. The backing prints keyhole-down and uses three top
+layers (0.6 mm). It is 4 mm thick, rising to 5 mm at the hanger collar.
+Check the 10.9 mm bridge on the underside of the gray portrait at Z = 0.8 mm.
+Keep the channel free of supports and glue.
 
 ![Backing with the 14 first-layer pockets](previews/backing.png)
 
@@ -25,20 +27,23 @@ dry-fitting. These are glue joints, not press fits.
 
 ## Print plates
 
-| Plate | Color | Parts | Saved preview |
-| --- | --- | --- | --- |
-| 1 | Gray | Backing | <img src="previews/plate_1.png" width="160" alt="Plate 1"> |
-| 2 | Pink | Frame, Pink accents (including nose) (8) | <img src="previews/plate_2.png" width="160" alt="Plate 2"> |
-| 3 | Orange | Background, Orange flourishes (8) | <img src="previews/plate_3.png" width="160" alt="Plate 3"> |
-| 4 | Gray | Portrait, Name plaque | <img src="previews/plate_4.png" width="160" alt="Plate 4"> |
-| 5 | Orange | Face markings (2) | <img src="previews/plate_5.png" width="160" alt="Plate 5"> |
-| 6 | Blue | Blue flourishes (4), Fur (4), Lettering, Eye rings (2), Nostrils (2) | <img src="previews/plate_6.png" width="160" alt="Plate 6"> |
+Bambu Studio estimates for all parts as saved. Totals use unrounded values.
+
+| Plate | Color | Parts | Est. time | Filament | Saved preview |
+| --- | --- | --- | ---: | ---: | --- |
+| 1 | Gray | Backing | 1h 38m | 71.7 g | <img src="previews/plate_1.png" width="160" alt="Plate 1"> |
+| 2 | Pink | Frame, Pink accents (including nose) (8) | 48m | 23.2 g | <img src="previews/plate_2.png" width="160" alt="Plate 2"> |
+| 3 | Orange | Background, Orange flourishes (8) | 54m | 37.4 g | <img src="previews/plate_3.png" width="160" alt="Plate 3"> |
+| 4 | Gray | Portrait, Name plaque | 51m | 30.2 g | <img src="previews/plate_4.png" width="160" alt="Plate 4"> |
+| 5 | Orange | Face markings (2) | 18m | 5.3 g | <img src="previews/plate_5.png" width="160" alt="Plate 5"> |
+| 6 | Blue | Blue flourishes (4), Fur (4), Lettering, Eye rings (2), Nostrils (2) | 38m | 13.3 g | <img src="previews/plate_6.png" width="160" alt="Plate 6"> |
+| **Total** | | | **5h 07m** | **181.1 g** | |
 
 ## Assembly
 
 1. Print the [A4 placement guide](placement.pdf) at actual size. Check that the outer outline is 200 mm wide. Dry-fit everything before applying small dots of filament-compatible adhesive.
-2. Test the hanger first. The 10 mm entry, 5 mm slot and 4 mm pocket suit a 9 mm head up to 3.5 mm thick on a 4 mm shank. Leave about 2.6 mm under the head for the 2.4 mm lip. Use a fastener suited to the wall.
-3. Lay the gray backing recesses up, with the keyhole underneath toward the top. Seat the pink frame in the outer groove and the orange panel in the center pocket. Keep the smaller recesses facing up. Apply glue sparingly to the pocket floors.
+2. Dry-fit the backing, orange panel and gray portrait together to test the hanger. The 10 mm entry, 5 mm slot and 4 mm pocket suit a 9 mm head up to 3.5 mm thick on a 4 mm shank. Leave about 2.2 mm under the head for the 2 mm lip. Use a fastener suited to the wall.
+3. Lay the backing recesses up, with the raised collar toward the top. Seat the pink frame in the outer groove. Slip the orange panel over the collar with its portrait recess facing up. Apply glue sparingly to the pocket floors, away from the opening.
 4. Match the four blue flourishes and eight orange curls to the corners. The two smallest orange curls go beside the name plaque.
 5. Seat the gray portrait in the orange panel. Fit the gray plaque in the lower pink border, then set the blue Casper lettering into its matching recess.
 6. Position the orange markings, pink accents and blue fur side by side on the portrait. Use the [front view](previews/casper.png) to match the head tilt and preserve the gray stripe.

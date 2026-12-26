@@ -12,7 +12,7 @@ from shapely import Polygon, union_all
 from shapely.affinity import affine_transform, scale as resize
 
 width = 200  # mm
-back_thickness = 8
+back_thickness = 4
 panel_thickness = 1.6
 rim_thickness = 3.2
 portrait_thickness = 1.6
@@ -22,9 +22,10 @@ head_thickness = 3.5
 shank_diameter = 4
 diameter_clearance = 1
 depth_clearance = 0.5
-lip = 2.4
+lip = 2
 travel = 12
-hanger_from_top = 25
+hanger_from_top = 50
+collar_wall = 3
 pocket_depth = 0.4
 side_clearance = 0.22
 divider_width = 0.55
@@ -117,20 +118,35 @@ def check_layout():
                 raise ValueError(f"{name} overhangs {support}")
 
 
-def keyhole(blank):
-    # Put the rear lip on the bed and bridge across the pocket at the front.
+def keyhole(name, blank):
+    # The backing's collar passes through the panel. Only the portrait needs
+    # to bridge the screw channel, leaving the wall side completely flat.
     head = head_diameter + diameter_clearance
     slot = shank_diameter + diameter_clearance
-    depth = head_thickness + depth_clearance
-    if back_thickness - lip - depth - pocket_depth < 1.2 - 1e-6 or head_diameter <= slot:
+    channel_top = lip + head_thickness + depth_clearance
+    panel_bottom = back_thickness - pocket_depth
+    portrait_bottom = panel_bottom + panel_thickness
+    recess = channel_top - portrait_bottom
+    if not 0 < recess <= portrait_thickness - .8 + 1e-6 or head_diameter <= slot:
         raise ValueError("Insufficient keyhole roof or screw head retention")
     top = height / 2 - hanger_from_top
     center = top - travel / 2
-    pocket = Pos(0, center, lip) * SlotCenterToCenter(travel, head, rotation=90)
-    neck = Pos(0, center, -1) * SlotCenterToCenter(travel, slot, rotation=90)
-    entry = Pos(0, top - travel, -1) * Circle(head / 2)
-    result = blank - extrude(pocket, amount=depth)
-    result -= extrude(neck + entry, amount=depth + lip + 1)
+    collar = head + 2 * collar_wall
+
+    def channel(diameter, bottom, end):
+        profile = Pos(0, center, bottom) * SlotCenterToCenter(travel, diameter, rotation=90)
+        return extrude(profile, amount=end - bottom)
+
+    if name == "panel":
+        result = blank - channel(collar + 2 * side_clearance, -1, panel_thickness + 1)
+    elif name == "dog":
+        result = blank - channel(head + 4 * side_clearance, -1, recess)
+    else:
+        neck = Pos(0, center, -1) * SlotCenterToCenter(travel, slot, rotation=90)
+        entry = Pos(0, top - travel, -1) * Circle(head / 2)
+        result = blank + channel(collar, panel_bottom - 1, portrait_bottom - .2)
+        result -= channel(head, lip, channel_top)
+        result -= extrude(neck + entry, amount=lip + 2)
     (solid,) = result.solids()
     return solid
 
@@ -151,8 +167,8 @@ def make_part(name, polygon, thickness):
     expected = polygon.area * thickness - sum((cut & polygon).area for cut in cuts) * pocket_depth
     if not isclose(solid.volume, expected):
         raise ValueError(f"Extrusion volume mismatch: {name}")
-    if name == "back":
-        solid = keyhole(solid)
+    if name in ("back", "panel", "dog"):
+        solid = keyhole(name, solid)
     if not solid.is_valid:
         raise ValueError(f"Invalid solid: {name}")
     return solid

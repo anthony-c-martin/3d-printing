@@ -10,12 +10,15 @@ two alternatives: print only the sail you want or keep the other as a spare.
 
 ## Print plates
 
-| Plate | Color | Parts | Saved preview |
-| --- | --- | --- | --- |
-| 1 | Gray | 01 Topsides, 03 Locator (2) | <img src="previews/plate_1.png" width="160" alt="Plate 1"> |
-| 2 | Blue | 02 Keel, 04 Stand | <img src="previews/plate_2.png" width="160" alt="Plate 2"> |
-| 3 | Orange | 05 Davit (2), 06 Achilles | <img src="previews/plate_3.png" width="160" alt="Plate 3"> |
-| 4 | Neon pink | 07A Set sails, 07B Furled | <img src="previews/plate_4.png" width="160" alt="Plate 4"> |
+Bambu Studio estimates for all parts as saved. Totals use unrounded values.
+
+| Plate | Color | Parts | Est. time | Filament | Saved preview |
+| --- | --- | --- | ---: | ---: | --- |
+| 1 | Gray | 01 Topsides, 03 Locator (2) | 53m | 26.5 g | <img src="previews/plate_1.png" width="160" alt="Plate 1"> |
+| 2 | Blue | 02 Keel, 04 Stand | 47m | 23.0 g | <img src="previews/plate_2.png" width="160" alt="Plate 2"> |
+| 3 | Orange | 05 Davit (2), 06 Achilles | 15m | 2.3 g | <img src="previews/plate_3.png" width="160" alt="Plate 3"> |
+| 4 | Neon pink | 07A Set sails, 07B Furled | 33m | 18.2 g | <img src="previews/plate_4.png" width="160" alt="Plate 4"> |
+| **Total** | | | **2h 27m** | **70.0 g** | |
 
 ## Assembly
 

@@ -39,7 +39,8 @@ it before replacing the published project. SeaBeastie is an imported
 project; its original file is the source.
 
 Run `.venv/bin/python generate_readmes.py` after updating a published 3MF.
-It refreshes each project's README and plate previews from its archive.
+It refreshes the guides and previews and runs Bambu Studio locally on macOS
+to estimate print time and filament per plate. It does not send print jobs.
 Edit assembly instructions in [the generator](generate_readmes.py).
 
 [check_3mf.py](check_3mf.py) checks units, watertightness, winding and

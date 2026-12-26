@@ -61,6 +61,8 @@ def package(destination):
                            transform=f"{identity} {x} {y} 0")
             obj_config = xml.SubElement(config, "object", id=object_id)
             metadata(obj_config, name=name, extruder=slot)
+            if name == "back_1":
+                metadata(obj_config, top_shell_layers=3, top_shell_thickness=0.6)
             part_config = xml.SubElement(obj_config, "part", id=part_id, subtype="normal_part")
             metadata(part_config, name=name, extruder=slot)
             metadata(xml.SubElement(plate, "model_instance"), object_id=object_id,

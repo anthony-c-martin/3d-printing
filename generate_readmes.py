@@ -1,8 +1,10 @@
 """Refresh project guides and thumbnails from the published Bambu Studio files."""
 
 import json
+import subprocess
 from collections import Counter
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -17,14 +19,16 @@ casper_names = {
 
 casper_intro = """![Assembled relief](previews/assembly.png)
 
-**200 x 197.3 x 14.2 mm before glue.** [Front view](previews/casper.png) ·
+**200 x 197.3 x 10.2 mm before glue.** [Front view](previews/casper.png) ·
 [Full-size placement guide](placement.pdf) · [Color assembly STEP](assembly.step)
 
 Print each plate separately at 100%. No mid-print filament changes are
 needed. Keep the parts in their saved positions to help identify them.
 Check the fur tips, lettering and tiny nostrils in the slicer. Avoid
-overlapping brims. The backing prints keyhole-down: inspect the 10 mm
-bridge at Z = 6.4 mm and avoid trapping support inside the pocket.
+overlapping brims. The backing prints keyhole-down and uses three top
+layers (0.6 mm). It is 4 mm thick, rising to 5 mm at the hanger collar.
+Check the 10.9 mm bridge on the underside of the gray portrait at Z = 0.8 mm.
+Keep the channel free of supports and glue.
 
 ![Backing with the 14 first-layer pockets](previews/backing.png)
 
@@ -37,8 +41,8 @@ dry-fitting. These are glue joints, not press fits."""
 
 casper_steps = [
     "Print the [A4 placement guide](placement.pdf) at actual size. Check that the outer outline is 200 mm wide. Dry-fit everything before applying small dots of filament-compatible adhesive.",
-    "Test the hanger first. The 10 mm entry, 5 mm slot and 4 mm pocket suit a 9 mm head up to 3.5 mm thick on a 4 mm shank. Leave about 2.6 mm under the head for the 2.4 mm lip. Use a fastener suited to the wall.",
-    "Lay the gray backing recesses up, with the keyhole underneath toward the top. Seat the pink frame in the outer groove and the orange panel in the center pocket. Keep the smaller recesses facing up. Apply glue sparingly to the pocket floors.",
+    "Dry-fit the backing, orange panel and gray portrait together to test the hanger. The 10 mm entry, 5 mm slot and 4 mm pocket suit a 9 mm head up to 3.5 mm thick on a 4 mm shank. Leave about 2.2 mm under the head for the 2 mm lip. Use a fastener suited to the wall.",
+    "Lay the backing recesses up, with the raised collar toward the top. Seat the pink frame in the outer groove. Slip the orange panel over the collar with its portrait recess facing up. Apply glue sparingly to the pocket floors, away from the opening.",
     "Match the four blue flourishes and eight orange curls to the corners. The two smallest orange curls go beside the name plaque.",
     "Seat the gray portrait in the orange panel. Fit the gray plaque in the lower pink border, then set the blue Casper lettering into its matching recess.",
     "Position the orange markings, pink accents and blue fur side by side on the portrait. Use the [front view](previews/casper.png) to match the head tilt and preserve the gray stripe.",
@@ -66,12 +70,32 @@ def metadata(node, key):
     return node.find(f"metadata[@key='{key}']").attrib["value"]
 
 
+def slice_estimates(path):
+    with TemporaryDirectory() as directory:
+        subprocess.run([
+            "/Applications/BambuStudio.app/Contents/MacOS/BambuStudio",
+            "--debug", "1", "--arrange", "0", "--orient", "0", "--slice", "0", path.resolve(),
+        ], cwd=directory, check=True)
+        result = json.loads((Path(directory) / "result.json").read_text())
+    if result["return_code"] != 0:
+        raise RuntimeError(result["error_string"])
+    return {str(plate["id"]): plate for plate in result["sliced_plates"]}
+
+
+def duration(seconds):
+    hours, minutes = divmod(round(seconds / 60), 60)
+    return f"{hours}h {minutes:02d}m" if hours else f"{minutes}m"
+
+
 def generate(name, intro, steps):
     folder = projects / name
     previews = folder / "previews"
     previews.mkdir(exist_ok=True)
     rows = []
-    with ZipFile(folder / f"{name}.3mf") as archive:
+    path = folder / f"{name}.3mf"
+    estimates = slice_estimates(path)
+    total_seconds = total_grams = 0
+    with ZipFile(path) as archive:
         settings = json.loads(archive.read("Metadata/project_settings.config"))
         config = ElementTree.fromstring(archive.read("Metadata/model_settings.config"))
         objects = {obj.attrib["id"]: obj for obj in config.findall("object")}
@@ -94,14 +118,25 @@ def generate(name, intro, steps):
                 counts[part] += 1
             color, = colors
             parts = ", ".join(f"{part} ({n})" if n > 1 else part for part, n in counts.items())
-            rows.append(f'| {number} | {color} | {parts} | <img src="previews/{preview}" width="160" alt="Plate {number}"> |')
+            estimate = estimates[number]
+            seconds = estimate["total_predication"]
+            grams = sum(f["total_used_g"] for f in estimate["filaments"])
+            if len(estimate["objects"]) != counts.total() or seconds <= 0 or grams <= 0:
+                raise ValueError(f"Incomplete slice for {name} plate {number}")
+            total_seconds += seconds
+            total_grams += grams
+            rows.append(f'| {number} | {color} | {parts} | {duration(seconds)} | {grams:.1f} g | '
+                        f'<img src="previews/{preview}" width="160" alt="Plate {number}"> |')
 
     lines = [
         f"# {name}", "", f"Open [{name}.3mf]({name}.3mf) as a **project** in Bambu Studio.",
         f"Saved profile: {settings['printer_settings_id']}, {settings['print_settings_id']}, "
         f"{settings['sparse_infill_density']} sparse infill, {settings['filament_settings_id'][0]}.",
         "", intro, "", "## Print plates", "",
-        "| Plate | Color | Parts | Saved preview |", "| --- | --- | --- | --- |", *rows,
+        "Bambu Studio estimates for all parts as saved. Totals use unrounded values.", "",
+        "| Plate | Color | Parts | Est. time | Filament | Saved preview |",
+        "| --- | --- | --- | ---: | ---: | --- |", *rows,
+        f"| **Total** | | | **{duration(total_seconds)}** | **{total_grams:.1f} g** | |",
         "", "## Assembly", "", *(f"{i}. {step}" for i, step in enumerate(steps, 1)),
         "", "[Back to the workbench](../../README.md)", "",
         "<!-- Generated by generate_readmes.py. Edit the generator, not this file. -->", "",
