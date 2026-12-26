@@ -1,5 +1,36 @@
 # 3MF workbench
 
+## Casper wall portrait
+
+[Preview](output/casper/casper.png) | [Full-size placement guide](output/casper/placement.pdf) | [Print files](output/casper/)
+
+The assembled relief is 200 x 197.3 x 14.2 mm before glue. The 36 pieces
+are grouped into six numbered single-color 3MFs. Import each as geometry
+at 100% and keep the relative positions. Choose the filament named in the
+filename. Start with a 0.4 mm nozzle and 0.20 mm layers. Check the script,
+fur tips and small nostrils in the sliced preview; avoid overlapping brims.
+
+Print the gray back keyhole-down. Check the bridge across the 10 mm pocket
+at Z=6.4 mm; avoid trapping support inside. Test the fit before gluing:
+the 10 mm entry, 5 mm slot and 4 mm internal depth allow a 9 mm diameter,
+3.5 mm thick screw head and a 4 mm shank. Leave about 2.6 mm under the
+head for the 2.4 mm lip. Use a fastener appropriate for the wall.
+
+Print the A4 guide at actual size (verify 200 mm across the outer outline).
+Dry-fit first, then use small dots of adhesive compatible with your filament:
+
+1. Center the pink rim on the gray back. Add the orange panel inside it and
+   the orange and blue flourishes around the corners.
+2. Glue the gray dog to the orange panel and the gray name plaque to the
+   pink rim. Add the blue lettering to the plaque.
+3. Arrange the orange markings, pink details and blue fur side by side on
+   the dog. Align the eye holes in the blue rings with the holes in the
+   orange markings so the gray shows through. Add blue nostrils to the pink nose.
+
+Rebuild with `.venv/bin/python casper.py` using the traced outlines in
+[casper.json](casper.json) and dimensions in [casper.py](casper.py).
+Save slicer projects outside the generated folder.
+
 ## Slicer projects
 
 ### [SeaBeastie](projects/SeaBeastie/SeaBeastie.3mf)
