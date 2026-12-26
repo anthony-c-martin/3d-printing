@@ -1,0 +1,15 @@
+[project]
+name = "print-workbench"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "build123d==0.10.0",
+    "lib3mf>=2.3,<3",
+    "lxml>=6.2.1",
+    "networkx>=3.7",
+    "trimesh>=4,<5",
+]
+
+[[tool.uv.index]]
+url = "https://packagefeedproxy.microsoft.io/pypi/simple/"
+default = true
