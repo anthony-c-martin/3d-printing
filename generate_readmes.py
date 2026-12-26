@@ -50,17 +50,17 @@ casper_steps = [
     "Let the adhesive cure fully. Slip the large opening over the screw head and slide the frame down to seat the shank in the narrow slot.",
 ]
 
-boat_intro = """**Check the spool before each plate.** The part names specify four colors,
-but the original project assigns every part to one green slot. The table
-shows the intended colors, not the saved preview color. Plate 4 contains
-two alternatives: print only the sail you want or keep the other as a spare."""
+boat_intro = """Match each plate to its spool: **grey** for the boat's topsides and
+locators, **blue** for the keel and display stand, **neon orange** for the
+stern dinghy and davits, and **neon pink** for the sails. Plate 4 includes
+both sail options. Print one or keep the other as a spare."""
 
 boat_steps = [
-    "Choose 07A for raised sails or 07B for furled sails. Set the unused version aside. Keep the two small gray locators and two orange davits in pairs.",
+    "Choose 07A for raised sails or 07B for furled sails. Set the unused version aside. Keep the two small grey locators and two neon orange davits in pairs.",
     "Remove any brim and clean the sockets. Dry-fit the joints without forcing the thin parts. These steps are inferred from the part geometry, not a physical test build.",
-    "Turn the blue keel over from its print orientation so its flat face points up. Insert the two gray locators into the round holes. Match the pointed bow of the topsides to the bow of the keel, then lower the gray topsides onto both pins.",
+    "Turn the blue keel over from its print orientation so its flat face points up. Insert the two grey locators into the round holes. Match the pointed bow of the topsides to the bow of the keel, then lower the grey topsides onto both pins.",
     "Place the blue stand lettering-side up. Test the rectangular tab under the keel in the stand's central slot. Remove the hull again if that makes the stern easier to reach.",
-    "Fit the two orange davits into the paired mounts at the stern. Point the arms aft and line up their free ends with the two sockets on the orange Achilles dinghy. Check both ends engage before securing either davit.",
+    "Fit the two neon orange davits into the paired mounts at the stern. Point the arms aft and line up their free ends with the two sockets on the neon orange Achilles dinghy. Check both ends engage before securing either davit.",
     "Seat the chosen mast in the deck opening. Check that it stands upright and clears the cabin. Leave it removable if you plan to swap sails.",
     "Once the hull seam and fittings align, secure any loose permanent joints with a small amount of filament-compatible adhesive. Let it cure, then seat the keel on the stand.",
 ]
@@ -112,7 +112,8 @@ def generate(name, intro, steps):
                     colors.add(metadata(plate, "plater_name").split()[1].title())
                     part = casper_names[label.rsplit("_", 1)[0]]
                 else:
-                    code, color, part = label.replace("Neon-Pink", "Neon pink").split("-", 2)
+                    color = metadata(plate, "plater_name")
+                    code, part = label.split(f"-{color.title().replace(' ', '-')}-", 1)
                     colors.add(color)
                     part = f"{code} {part.replace('-', ' ')}"
                 counts[part] += 1
