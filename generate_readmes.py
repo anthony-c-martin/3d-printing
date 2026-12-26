@@ -24,16 +24,25 @@ Print each plate separately at 100%. No mid-print filament changes are
 needed. Keep the parts in their saved positions to help identify them.
 Check the fur tips, lettering and tiny nostrils in the slicer. Avoid
 overlapping brims. The backing prints keyhole-down: inspect the 10 mm
-bridge at Z = 6.4 mm and avoid trapping support inside the pocket."""
+bridge at Z = 6.4 mm and avoid trapping support inside the pocket.
+
+![Backing with the 14 first-layer pockets](previews/backing.png)
+
+The backing has 14 shaped recesses. The remaining 21 are on the pieces
+that support the next layer. Each pocket is 0.4 mm deep with a nominal
+0.22 mm clearance per side. Print all six plates from the same revision:
+the inserts are thicker to preserve the raised design. Check the thin
+dividers in the sliced preview and remove any first-layer flare before
+dry-fitting. These are glue joints, not press fits."""
 
 casper_steps = [
     "Print the [A4 placement guide](placement.pdf) at actual size. Check that the outer outline is 200 mm wide. Dry-fit everything before applying small dots of filament-compatible adhesive.",
     "Test the hanger first. The 10 mm entry, 5 mm slot and 4 mm pocket suit a 9 mm head up to 3.5 mm thick on a 4 mm shank. Leave about 2.6 mm under the head for the 2.4 mm lip. Use a fastener suited to the wall.",
-    "Lay the gray backing face up, with the keyhole on the underside toward the top. Center the pink frame and fit the orange panel inside it. Check the border all around before gluing.",
+    "Lay the gray backing recesses up, with the keyhole underneath toward the top. Seat the pink frame in the outer groove and the orange panel in the center pocket. Keep the smaller recesses facing up. Apply glue sparingly to the pocket floors.",
     "Match the four blue flourishes and eight orange curls to the corners. The two smallest orange curls go beside the name plaque.",
-    "Glue the gray portrait to the orange panel. Center the gray plaque on the lower pink border and add the blue Casper lettering.",
+    "Seat the gray portrait in the orange panel. Fit the gray plaque in the lower pink border, then set the blue Casper lettering into its matching recess.",
     "Position the orange markings, pink accents and blue fur side by side on the portrait. Use the [front view](previews/casper.png) to match the head tilt and preserve the gray stripe.",
-    "Align the blue eye rings with the holes in the orange markings so gray shows through. Use tweezers for the two blue nostrils on the pink nose.",
+    "Set the blue eye rings in the round recesses in the orange markings so gray shows through. Use tweezers to place the two blue nostrils in the pink nose pockets.",
     "Let the adhesive cure fully. Slip the large opening over the screw head and slide the frame down to seat the shank in the narrow slot.",
 ]
 

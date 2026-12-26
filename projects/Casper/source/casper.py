@@ -9,7 +9,7 @@ from build123d import (
 )
 from PIL import Image, ImageDraw
 from shapely import Polygon, union_all
-from shapely.affinity import affine_transform
+from shapely.affinity import affine_transform, scale as resize
 
 width = 200  # mm
 back_thickness = 8
@@ -25,6 +25,9 @@ depth_clearance = 0.5
 lip = 2.4
 travel = 12
 hanger_from_top = 25
+pocket_depth = 0.4
+side_clearance = 0.22
+divider_width = 0.55
 
 root = Path(__file__).parent
 project = root.parent
@@ -61,7 +64,45 @@ layers = {
 }
 
 
+def fit_inserts():
+    # Keep a printable divider between adjacent pockets, including the pink
+    # highlight nested inside the blue ear. Only trim edges that need space.
+    gap = 2 * side_clearance + divider_width
+    rim = parts["rim"][0]
+    parts["panel"] = [Polygon(rim.interiors[0]).buffer(-gap).simplify(.02)]
+    obstacles = rim.union(resize(rim, -1, 1, origin=(0, 0)))
+    for name in ("corner_o", "corner_b"):
+        keep_out = obstacles.buffer(gap)
+        parts[name] = [p.difference(keep_out).simplify(.02) for p in parts[name]]
+        obstacles = obstacles.union(union_all(parts[name]))
+
+    available = parts["dog"][0].buffer(-side_clearance - divider_width)
+    for name in ("patches", "fur", "pink"):
+        parts[name] = [p.intersection(available).simplify(.02) for p in parts[name]]
+        available = available.difference(union_all(parts[name]).buffer(gap))
+
+
+def pockets(name, base):
+    for child in layers.get(name, []):
+        for insert in parts[child]:
+            if not base.covers(insert):
+                continue
+            # The eye and cheek holes expose gray underneath, not a locating peg.
+            outline = Polygon(insert.exterior) if child in ("eyes", "patches") else insert
+            yield outline.buffer(side_clearance).simplify(.01)
+
+
 def check_layout():
+    for name, shapes in parts.items():
+        for shape in shapes:
+            if not isinstance(shape, Polygon) or shape.is_empty or not shape.is_valid:
+                raise ValueError(f"Invalid insert: {name}")
+            cuts = list(pockets(name, shape))
+            for cut in cuts:
+                if not Polygon(shape.exterior).covers(cut):
+                    raise ValueError(f"Pocket breaks through edge of {name}")
+            if any(a.distance(b) < .45 for a, b in combinations(cuts, 2)):
+                raise ValueError(f"Thin pocket divider on {name}")
     for names in [
         ("rim", "panel", "corner_o", "corner_b"), ("patches", "fur", "pink"),
         ("dog", "badge"), ("eyes", "nose", "script"),
@@ -81,7 +122,7 @@ def keyhole(blank):
     head = head_diameter + diameter_clearance
     slot = shank_diameter + diameter_clearance
     depth = head_thickness + depth_clearance
-    if back_thickness - lip - depth < 1.2 or head_diameter <= slot:
+    if back_thickness - lip - depth - pocket_depth < 1.2 - 1e-6 or head_diameter <= slot:
         raise ValueError("Insufficient keyhole roof or screw head retention")
     top = height / 2 - hanger_from_top
     center = top - travel / 2
@@ -98,9 +139,17 @@ def make_part(name, polygon, thickness):
     def wire(ring):
         return Wire.make_polygon([(x, y, 0) for x, y in ring.coords[:-1]])
 
-    face = Face(wire(polygon.exterior), [wire(hole) for hole in polygon.interiors])
-    solid = Solid.extrude(face, (0, 0, thickness))
-    if not isclose(solid.volume, polygon.area * thickness):
+    def prism(profile, height):
+        face = Face(wire(profile.exterior), [wire(hole) for hole in profile.interiors])
+        return Solid.extrude(face, (0, 0, height))
+
+    solid = prism(polygon, thickness)
+    cuts = list(pockets(name, polygon))
+    if cuts:
+        tools = [Pos(0, 0, thickness - pocket_depth) * prism(cut, pocket_depth + 1) for cut in cuts]
+        (solid,) = solid.cut(*tools).solids()
+    expected = polygon.area * thickness - sum((cut & polygon).area for cut in cuts) * pocket_depth
+    if not isclose(solid.volume, expected):
         raise ValueError(f"Extrusion volume mismatch: {name}")
     if name == "back":
         solid = keyhole(solid)
@@ -113,7 +162,8 @@ def export_plate(label, groups):
     solids = []
     for name, thickness in groups.items():
         for index, polygon in enumerate(parts[name], 1):
-            solid = make_part(name, polygon, thickness)
+            # Extend the insert down into its seat, preserving the visible relief.
+            solid = make_part(name, polygon, thickness if name == "back" else thickness + pocket_depth)
             solid.label = f"{name}_{index}"
             solids.append(solid)
     if not export_step(Compound(solids), output / f"{label}.step"):
@@ -136,7 +186,8 @@ def export_assembly(batches):
     for label, solids in batches.items():
         for solid in solids:
             name = solid.label.rsplit("_", 1)[0]
-            piece = Pos(0, 0, elevation[name]) * solid
+            bottom = elevation[name] - (0 if name == "back" else pocket_depth)
+            piece = Pos(0, 0, bottom) * solid
             piece.color = Color(colors[label.split("_")[1]])
             pieces.append(piece)
     assembly = Compound(children=pieces, label="Casper")
@@ -163,6 +214,7 @@ def placement_guide():
 
 
 if __name__ == "__main__":
+    fit_inserts()
     check_layout()
     placement_guide()
     export_assembly({label: export_plate(label, groups) for label, groups in plates.items()})
