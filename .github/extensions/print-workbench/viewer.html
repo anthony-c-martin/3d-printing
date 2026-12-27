@@ -6,9 +6,12 @@
 <script>
   (() => {
     const param = new URLSearchParams(window.location.search).get("clawpilotTheme");
-    const theme =
-      param || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
-    document.documentElement.setAttribute("data-theme", theme);
+    const preference = window.matchMedia("(prefers-color-scheme: dark)");
+    function applyTheme() {
+      document.documentElement.dataset.theme = param || (preference.matches ? "dark" : "light");
+    }
+    applyTheme();
+    if (!param) preference.addEventListener("change", applyTheme);
   })();
 </script>
 <style>
