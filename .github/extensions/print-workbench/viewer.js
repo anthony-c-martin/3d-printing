@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { TrackballControls } from './controls.js';
 
 const published = document.documentElement.hasAttribute('data-published');
+// Keep the Pages catalog and model schema on the same cache key as this module.
+const revision = new URL(import.meta.url).search;
 const $ = id => document.getElementById(id);
 const canvas = document.querySelector('canvas');
 const model = $('model'), part = $('part'), explode = $('explode');
@@ -207,7 +209,7 @@ async function load(info, state) {
   const ticket = ++request;
   const preserve = current?.id === info.id;
   $('status').textContent = 'Loading model…';
-  const { parts, beds: centers } = await api(published ? `./${info.slug}.json` : `/model?id=${encodeURIComponent(info.id)}`);
+  const { parts, beds: centers } = await api(published ? `./${info.slug}.json${revision}` : `/model?id=${encodeURIComponent(info.id)}`);
   if (ticket !== request) return;
   if (published) {
     $('guide').hidden = !info.guide;
@@ -290,7 +292,7 @@ async function load(info, state) {
 
 async function poll() {
   try {
-    const { models, state } = await api(published ? './catalog.json' : '/catalog');
+    const { models, state } = await api(published ? `./catalog.json${revision}` : '/catalog');
     if (!models.length) throw new Error('No project 3MFs found.');
     if (published) {
       window.addEventListener('hashchange', showPanel);

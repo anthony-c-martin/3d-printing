@@ -5,6 +5,7 @@ import { viewerModel } from './viewer.ts';
 import { isFile, projects } from './projects.ts';
 
 const site = 'dist/pages';
+const revision = process.env.GITHUB_SHA ?? Date.now();
 await mkdir(site, { recursive: true });
 const html = await readFile('.github/extensions/print-workbench/viewer.html', 'utf8');
 await copyFile('dist/viewer.css', join(site, 'viewer.css'));
@@ -62,6 +63,8 @@ if (!models.length) throw new Error('No published projects found');
 const workbench = await readFile('src/workbench.html', 'utf8');
 const panels = `<template id="workbench">${workbench}</template>${[...guides.values()].join('')}`;
 await writeFile(join(site, 'index.html'), html.replace('<html ', '<html data-published ')
+  .replace('./viewer.js"', `./viewer.js?v=${revision}"`)
+  .replace('./viewer.css"', `./viewer.css?v=${revision}"`)
   .replace('<!-- Pages content -->', () => panels));
 await writeFile(join(site, 'catalog.json'), JSON.stringify({ models }));
 console.log(`Built ${models.length} views in ${site}`);
