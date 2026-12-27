@@ -38,7 +38,8 @@ async function buildGuide(project, folder) {
     </div>`).join('');
   return `<template id="guide-${project}">
     <details>
-      <summary>Print plates · ${print.plates.length} · ${escape(print.time)} · ${escape(print.filament)}</summary>
+      <summary>Print plates · ${print.plates.length} · Est. ${escape(print.time)} · ${escape(print.filament)}</summary>
+      <p>Approximate time and filament from geometry, not sliced toolpaths. Previews show the layout only. Slice before printing to check supports and actual usage.</p>
       <p>Open the 3MF as a project in Bambu Studio. ${escape(print.profile)}</p>
       ${cards}
       <p>Estimates include all saved parts. Totals use unrounded values.</p>

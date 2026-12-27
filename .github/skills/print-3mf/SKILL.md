@@ -1,6 +1,6 @@
 ---
 name: print-3mf
-description: Design printable parts, verify fit, package Bambu Studio multi-plate projects, and generate assembly guides with slicer estimates.
+description: Design printable parts, verify fit, package Bambu Studio multi-plate projects, and generate assembly guides with approximate print estimates.
 ---
 
 Use Node.js 24+, `npm ci` and `npm run build` from the workspace root.
@@ -34,7 +34,7 @@ and any remaining slicer checks. Do not send jobs to a printer.
 
 - Commit source inputs only. Both projects use `src/p2s-profile.json` for the shared Bambu preset. Keep generated archives, STEP, PDF, images and estimates under ignored `output/<name>/`. Keep a 3MF in a project only if it is the sole source.
 - SeaBeastie uses Replicad solids and recovered 2D outlines in `sketches.json`. Change `modelScale` in `projects/sea-beastie/source/design.ts` and rebuild the model and viewer. This scales joint clearances too. Keep the CAD and viewer on the same assembly poses, and verify each sail option separately.
-- Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and slices archives into `print.json` and previews. `npm run pages` includes this step and requires Bambu Studio on macOS. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
+- Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and generates `print.json` and top-down mesh previews. `npm run pages` includes this step without a slicer. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
 - For interactive inspection, open the `print-workbench-3d` workspace canvas and call `inspect_selection` to identify the user's selected part. Rebuild editable projects first; both assembly and plate views use generated packages or imported originals. Do not infer assembled positions from print-bed coordinates alone.
 
 ### Fit and print time
@@ -46,6 +46,6 @@ and any remaining slicer checks. Do not send jobs to a printer.
 ### Bambu Studio
 
 - A geometry 3MF is not a multi-plate slicer project. Preserve a complete compatible printer/process/filament profile, map actual build items to plate instances and filament slots, and open as a **project**. Part names and thumbnail colors alone do not establish spool assignments.
-- Use absolute paths, a temporary working directory, and `--arrange 0 --orient 0` for native CLI export and slicing. Verify the round trip preserves plate membership, bed contact, colors and geometry. Multi-plate extents span virtual beds; check each bed separately.
-- Run `--slice 0` for all plates or `--slice 1` for the first. Check the exit status and `result.json` return code, plate IDs, object counts and warnings. Use `total_predication` (seconds) and sum `filaments[].total_used_g` per plate; round only for display.
+- `src/package.ts` writes 3MF directly and verifies plate membership, per-bed bounds, bed contact, colors and volume. Multi-plate extents span virtual beds; check each bed separately.
+- `src/plate.ts` approximates material and time from geometry and profile settings, not toolpaths. Label estimates as approximate and round only for display. Check supports, collisions and thin details in a slicer before printing.
 - The P2S profile here can log `Invalid T command (T65535)` during end-code processing even when slicing succeeds. Report it and compare with the installed preset rather than silently changing machine code. Slicing is not a physical print test.

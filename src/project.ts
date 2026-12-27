@@ -34,7 +34,10 @@ for (const target of targets) {
     case "preview": {
       for (const step of steps) await run(step);
       check(archivePath);
-      if (command === "preview") execFileSync("/usr/bin/open", ["-a", "/Applications/BambuStudio.app", archivePath]);
+      if (command === "preview") {
+        const open = process.platform === "darwin" ? "open" : process.platform === "win32" ? "explorer.exe" : "xdg-open";
+        execFileSync(open, [archivePath], { stdio: "inherit" });
+      }
       break;
     }
     default: throw new Error(`Unknown command: ${command}`);

@@ -1,6 +1,6 @@
-import { copyFileSync, readFileSync } from "node:fs";
+import { readFileSync, renameSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { bambu, slice } from "./bambu.ts";
+import { Box3 } from "three";
 import { readParts, volume } from "./mesh.ts";
 import { identity, meshXml, write3mf } from "./export.ts";
 
@@ -16,6 +16,13 @@ type Plate = { label: string; slot: number; tower?: number[] };
 export function plateCenter(index: number, count: number) {
   const columns = Math.ceil(Math.sqrt(count));
   return [128 + index % columns * 307.2, 128 - Math.floor(index / columns) * 307.2];
+}
+
+export function checkPlacement(part: { name: string; vertices: number[] }, x: number, y: number, height: number) {
+  const { min, max } = new Box3().setFromArray(part.vertices);
+  if (Math.abs(min.z) > .001 || max.z > height + .001 ||
+      min.x < x - 128.001 || max.x > x + 128.001 || min.y < y - 128.001 || max.y > y + 128.001)
+    throw new Error(`${part.name}: outside the P2S build volume or not on the bed`);
 }
 
 export function packageProject(name: string, colors: string[], plates: Plate[],
@@ -47,29 +54,27 @@ export function packageProject(name: string, colors: string[], plates: Plate[],
     beds.push(`<plate>${plate}${instances.join("")}</plate>`);
   }
 
-  bambu((dir, run) => {
-    const input = `${dir}/${name}.3mf`, result = `${dir}/combined.3mf`;
-    write3mf(input, resources, items, {
+  const result = `${output}/${name}.3mf.tmp`;
+  try {
+    write3mf(result, resources, items, {
       version: settings.version, settings: JSON.stringify(settings),
       config: `<config>${objects.join("")}${beds.join("")}</config>`,
     });
-    run("--export-3mf", result, input);
     const parts = readParts(result);
-    const estimates = slice(result);
-    if (parts.length !== items.length || estimates.length !== plates.length) throw new Error("Incomplete Bambu export");
+    if (parts.length !== items.length) throw new Error("Incomplete project archive");
     for (const [i, plate] of plates.entries()) {
-      const estimate = estimates.find(p => p.id === i + 1);
-      if (!estimate || estimate.objects.length !== batches[i].length || estimate.filaments.length !== 1 ||
-          estimate.filaments[0].id !== plate.slot || estimate.filament_change_times !== 0)
-        throw new Error(`Unexpected slice for ${plate.label}`);
+      const [x, y] = plateCenter(i, plates.length);
       const remaining = parts.filter(p => p.plate === i + 1);
       for (const original of batches[i]) {
         const index = remaining.findIndex(p => p.name === original.name);
         const saved = index < 0 ? undefined : remaining.splice(index, 1)[0];
         if (!saved || saved.color !== colors[plate.slot - 1] || Math.abs(volume(saved) - volume(original)) > .5)
           throw new Error(`Round-trip mismatch for ${original.name}`);
+        checkPlacement(saved, x, y, Number(settings.printable_height));
       }
     }
-    copyFileSync(result, `${output}/${name}.3mf`);
-  });
+    renameSync(result, `${output}/${name}.3mf`);
+  } finally {
+    rmSync(result, { force: true });
+  }
 }

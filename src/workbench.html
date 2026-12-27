@@ -37,7 +37,7 @@
   <summary>Building projects</summary>
   <p>Use kebab-case folders under <code>projects/</code>. Keep an original
     <code>&lt;name&gt;.3mf</code> only for imported designs without CAD source.
-    On macOS with Bambu Studio, press Cmd+Shift+B and enter the project name,
+    In VS Code, run the default build task and enter the project name,
     or run <code>npm run rebuild -- casper</code>. To run individual steps:</p>
   <pre>npm run generate -- casper
 npm run package -- casper
@@ -46,7 +46,7 @@ npm run check -- casper</pre>
     <code>source/package.ts</code> in order, then checks
     <code>output/&lt;name&gt;/&lt;name&gt;.3mf</code>. Projects without either
     step use their original archive.
-    <code>npm run preview -- &lt;name&gt;</code> also opens it in Bambu Studio.</p>
+    <code>npm run preview -- &lt;name&gt;</code> also opens it in your default 3MF viewer.</p>
   <p>Check uses the generated package or imported original. To check specific archives,
     run <code>npm run check -- output/*/*.3mf</code>. It checks units,
     watertightness, winding and positive volume, not printability. Overall
@@ -60,16 +60,19 @@ npm run check -- casper</pre>
     <code>projects/sea-beastie/source/design.ts</code> to resize all parts,
     assemblies and plate offsets. Rebuild the model and viewer together.
     The davit and locator are each placed twice. Both projects use
-    <code>src/p2s-profile.json</code> and verify the sliced result.</p>
+    <code>src/p2s-profile.json</code>. Packaging verifies plate placement,
+    colors and mesh volumes without running a slicer.</p>
 </details>
 <details>
   <summary>Guides and GitHub Pages</summary>
-  <p>Edit the project’s <code>guide.html</code> fragment. On macOS,
-    <code>npm run guides</code> rebuilds editable models, then slices projects
-    with Bambu Studio to produce estimates and previews under <code>output/</code>.
-    It does not send print jobs. Commit only source files.</p>
+  <p>Edit the project’s <code>guide.html</code> fragment.
+    <code>npm run guides</code> rebuilds editable models and writes top-down
+    previews and estimates under <code>output/</code>. It approximates walls,
+    skins and infill from the mesh and print profile, then estimates time from
+    material flow, perimeter area and layers. It does not simulate supports,
+    purging or travel. Commit only source files.</p>
   <p>Run <code>npm run pages</code> and serve <code>dist/pages/</code> over HTTP
-    to preview. This includes the guides build and requires Bambu Studio.
+    to preview. This includes the guides build. No slicer installation is needed.
     Set Settings → Pages → Source to GitHub Actions. Pushes to main build and
-    publish the site and downloads from source on a macOS runner.</p>
+    publish the site and downloads from source on an Ubuntu runner.</p>
 </details>

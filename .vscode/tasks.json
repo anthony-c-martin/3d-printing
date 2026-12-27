@@ -31,7 +31,7 @@
             "problemMatcher": []
         },
         {
-            "label": "Preview project in Bambu Studio",
+            "label": "Preview project in default 3MF viewer",
             "type": "process",
             "command": "npm",
             "args": ["run", "preview", "--", "${input:project}"],
