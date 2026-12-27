@@ -1,10 +1,11 @@
 import { strict as assert } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { Box3, Vector3 } from "three";
+import { Box3, Ray, Vector3 } from "three";
 import { volume } from "./mesh.ts";
 import { viewerParts } from "./viewer.ts";
 import { isFile } from "./projects.ts";
+import { modelScale } from "../projects/sea-beastie/source/design.ts";
 
 test("reject an open shell or a reversed face even when volume stays positive", () => {
   const tetra = {
@@ -41,15 +42,40 @@ test("SeaBeastie preserves its four color slots and individually selectable dupl
   }
 });
 
+test("SeaBeastie retains the stern steps above the engraved transom", () => {
+  const hull = viewerParts(builtProject("sea-beastie"), true).find(p => p.name.startsWith("01"))!;
+  const seam = new Box3().setFromArray(hull.vertices).min.y;
+  function sternAt(height: number) {
+    const ray = new Ray(new Vector3(65 * modelScale, seam + height * modelScale, .2 * modelScale),
+      new Vector3(-1, 0, 0));
+    const vertex = (i: number) => new Vector3().fromArray(hull.vertices, hull.triangles[i] * 3);
+    let aft = -Infinity;
+    for (let i = 0; i < hull.triangles.length; i += 3) {
+      const hit = ray.intersectTriangle(vertex(i), vertex(i + 1), vertex(i + 2), false, new Vector3());
+      if (hit) aft = Math.max(aft, hit.x);
+    }
+    return aft / modelScale;
+  }
+  assert.ok(Math.abs(sternAt(5.8) - 59.76) < .001);
+  assert.ok(Math.abs(sternAt(6.4) - 57.59) < .001);
+  assert.ok(Math.abs(sternAt(10) - 55.44) < .001);
+});
+
 test("SeaBeastie seats one sail option at a time without moving the hull", () => {
   for (const furled of [false, true]) {
     const parts = viewerParts(builtProject("sea-beastie"), true, furled);
     assert.equal(parts.length, 9);
     const bounds = (code: string) => new Box3().setFromArray(parts.find(p => p.name.startsWith(code))!.vertices);
     const mast = bounds(furled ? "07B" : "07A");
-    assert.ok(Math.abs(mast.max.y - 208.45) < .001);
+    assert.ok(Math.abs(mast.max.y - 208.45 * modelScale) < .001);
     assert.ok(Math.abs(bounds("02").max.y - bounds("01").min.y) < .001);
     assert.ok(Math.abs(bounds("04").min.y) < .001);
+    const seam = bounds("01").min.y;
+    const center = (code: string) => bounds(code).getCenter(new Vector3());
+    assert.ok(Math.abs(center("03").y - seam) < .001);
+    assert.ok(Math.abs(center("03").x + 31.96 * modelScale) < .001);
+    assert.ok(Math.abs(bounds("04").max.y - bounds("02").min.y - 3.25 * modelScale) < .001);
+    assert.ok(Math.abs(center("06").x - 68.04 * modelScale) < .001);
     assert.ok(parts.every(p => volume(p) > 0));
   }
 });

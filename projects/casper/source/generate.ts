@@ -3,11 +3,12 @@ import { PDFDocument } from "pdf-lib";
 import sharp from "sharp";
 import init from "replicad-opencascadejs";
 import {
-  assembleWire, basicFaceExtrusion, exportSTEP, isShape3D, makeBox, makeCompound,
-  makeCylinder, makeFace, makeLine, measureVolume, setOC, type Shape3D, Vector,
+  assembleWire, basicFaceExtrusion, isShape3D, makeBox, makeCompound,
+  makeCylinder, makeFace, makeLine, setOC, type Shape3D, Vector,
 } from "replicad";
 import { meshXml, write3mf } from "../../../src/export.ts";
-import { volume, type Mesh } from "../../../src/mesh.ts";
+import { saveStep, tessellate, type Piece } from "../../../src/cad.ts";
+import type { Mesh } from "../../../src/mesh.ts";
 import { clearance, colors, elevation, output, plates, pocketDepth, project, thickness } from "./design.ts";
 import { fit, height, type Point, type Profile } from "./profiles.ts";
 
@@ -62,34 +63,6 @@ function makePart(group: string, index: number): Shape3D {
     solid = solid.cut(tools);
   }
   return keyhole(group, solid);
-}
-
-function tessellate(name: string, shape: Shape3D): Mesh {
-  const raw = shape.mesh({ tolerance: .01, angularTolerance: .1 });
-  // OpenCascade emits independent vertices per face. Weld them for watertight 3MFs.
-  const ids = new Map<string, number>();
-  const vertices: number[] = [];
-  const triangles = raw.triangles.map(i => {
-    const xyz = raw.vertices.slice(i * 3, i * 3 + 3).map(v => Math.round(v * 1e6) / 1e6);
-    const key = xyz.join(",");
-    if (!ids.has(key)) {
-      ids.set(key, ids.size);
-      vertices.push(...xyz);
-    }
-    return ids.get(key)!;
-  });
-  const mesh = { name, vertices, triangles };
-  const expected = measureVolume(shape);
-  if (Math.abs(volume(mesh) - expected) > Math.max(.1, expected * .0001))
-    throw new Error(`${name}: CAD/mesh volume mismatch`);
-  return mesh;
-}
-
-type Piece = { name: string; shape: Shape3D; color: string };
-async function saveStep(path: string, pieces: Piece[]) {
-  const blob = exportSTEP(pieces);
-  if (!blob.size) throw new Error(`Empty STEP export: ${path}`);
-  writeFileSync(path, new Uint8Array(await blob.arrayBuffer()));
 }
 
 async function placementGuide() {

@@ -1,53 +1,24 @@
-import { Box3, Vector3 } from "three";
+import { Matrix4, Vector3 } from "three";
 import type { Part } from "../../src/mesh.ts";
+import { plateCenter } from "../../src/package.ts";
+import { modelScale, plates } from "./source/design.ts";
 
-// Local mesh coordinates in mm, measured from the mating faces of the
-// published 3MF. X runs from bow to stern; Z is height above the stand.
-const seam = 5.8 + 19.8;
-const sternSocket = 53.84;
-const davitSpan = 14.2;
-const mast = -15.21;
-
-export function assembleBoat(parts: Part[], furled: boolean) {
-  let pin = 0, davit = 0;
+export function assembleBoat(parts: Part[], furled: boolean, scale = modelScale) {
+  const placements = plates.flatMap(plate => plate.parts);
   return parts.filter(p => !p.name.startsWith(furled ? "07A" : "07B")).map(part => {
-    const code = part.name.split("-")[0];
-    const v = part.vertices;
-    // Undo the 92 degree rotation used to fit the topsides on plate one.
-    const angle = code === "01" ? -92 * Math.PI / 180 : 0;
-    const cos = Math.cos(angle), sin = Math.sin(angle);
-    for (let i = 0; i < v.length; i += 3) {
-      const x = v[i], y = v[i + 1];
-      v[i] = x * cos - y * sin;
-      v[i + 1] = x * sin + y * cos;
-    }
-    const box = new Box3().setFromArray(v);
-    const center = box.getCenter(new Vector3());
-    const pinX = pin === 0 ? -31.96 : 36.04;
-    const davitY = davit === 0 ? -9 : 9;
-    if (code === "03") pin++;
-    if (code === "05") davit++;
-    for (let i = 0; i < v.length; i += 3) {
-      const x = v[i] - center.x, y = v[i + 1] - center.y, z = v[i + 2] - box.min.z;
-      let position: [number, number, number];
-      switch (code) {
-        case "01": position = [x, y, seam + z]; break;
-        case "02": position = [x + 3.71, -y, seam - z]; break;
-        case "03": position = [pinX + x, y, seam + z - 3.16]; break;
-        case "04": position = [x, y, z]; break;
-        case "05": position = [sternSocket + x + 7.05, davitY + 1.35 - z, seam + 24.425 + y]; break;
-        case "06": position = [sternSocket + davitSpan + x, y - .23, seam + 20 + z]; break;
-        case "07A":
-        case "07B":
-          position = [mast + x + (furled ? 3.03 : 3.01), 1.58 - z, seam + 17 + y + 82.925];
-          break;
-        default: throw new Error(`Unknown SeaBeastie part: ${part.name}`);
-      }
-      // The viewer looks down +Z toward the screen, with +Y up.
-      v[i] = position[0];
-      v[i + 1] = position[2];
-      v[i + 2] = -position[1];
-    }
+    const index = placements.findIndex(p => p.name === part.name);
+    if (index < 0) throw new Error(`Unknown SeaBeastie part: ${part.name}`);
+    const [{ pose: [x, y, z, angle], rotation = 0, x: bedX, y: bedY }] = placements.splice(index, 1);
+    const [cx, cy] = plateCenter(part.plate - 1, plates.length);
+    // Reverse the bed placement, apply the STEP pose, then turn Z up into viewer Y up.
+    const transform = new Matrix4().makeRotationX(-Math.PI / 2)
+      .multiply(new Matrix4().makeTranslation(x * scale, y * scale, z * scale))
+      .multiply(new Matrix4().makeRotationX(angle * Math.PI / 180))
+      .multiply(new Matrix4().makeRotationZ(-rotation * Math.PI / 180))
+      .multiply(new Matrix4().makeTranslation(-cx - bedX * scale, -cy - bedY * scale, 0));
+    const point = new Vector3();
+    for (let i = 0; i < part.vertices.length; i += 3)
+      point.fromArray(part.vertices, i).applyMatrix4(transform).toArray(part.vertices, i);
     return part;
   });
 }

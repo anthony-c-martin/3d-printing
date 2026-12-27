@@ -1,8 +1,18 @@
+<p>Download the assembled CAD: <a href="assembly.step" download>Set sails STEP</a>
+  · <a href="furled.step" download>Furled STEP</a>.</p>
 <p>Plate 4 includes both sail options. Print one or keep the other as a spare.
   Choose <strong>Set sails</strong> or <strong>Furled</strong> in the viewer
   and use <strong>Explode</strong> to inspect individual pieces.</p>
 <details>
   <summary>Before printing</summary>
+  <p>This CAD reconstruction uses measured hull cross-sections and traced details
+    from the original mesh. Curved surfaces and small fittings still differ slightly.
+    Use matching parts from one build. At the default scale
+    the assembly is 136.07 mm long, 45 mm wide and 208.45 mm tall.</p>
+  <p>To resize, set <code>modelScale</code> in <code>projects/sea-beastie/source/design.ts</code>
+    (for example, 1.2 for 120%) and run <code>npm run rebuild -- sea-beastie</code>.
+    Scale changes the joint clearances and thin features too. Check the sliced
+    preview and dry-fit the pins before gluing.</p>
   <p>Match each plate to its spool: <strong>grey</strong> for the topsides and
     locators, <strong>blue</strong> for the keel and display stand,
     <strong>neon orange</strong> for the stern dinghy and davits, and

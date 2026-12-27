@@ -55,10 +55,11 @@ npm run check -- casper</pre>
     <code>casper.json</code>. The builder writes the front view, placement PDF,
     assembly STEP and plate STEP/3MF pairs to <code>output/casper/</code>.
     Use the 3D viewer to inspect the assembly and backing.</p>
-  <p>SeaBeastie uses eight Wavefront OBJ meshes in <code>source/</code>.
-    Edit in millimeters and export triangulated faces with just vertex positions
-    and face indices. The davit and locator are each placed twice.
-    <code>design.ts</code> defines placements and colors. Both projects use
+  <p>SeaBeastie uses lofted hull sections and extruded sketches for the rig,
+    davits and stand details. Change <code>modelScale</code> in
+    <code>projects/sea-beastie/source/design.ts</code> to resize all parts,
+    assemblies and plate offsets. Rebuild the model and viewer together.
+    The davit and locator are each placed twice. Both projects use
     <code>src/p2s-profile.json</code> and verify the sliced result.</p>
 </details>
 <details>
