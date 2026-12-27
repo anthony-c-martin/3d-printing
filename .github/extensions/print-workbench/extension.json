@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [{
+    "id": "print-workbench-3d",
+    "displayName": "Print Workbench",
+    "description": "Inspect repository assemblies and print layouts in an interactive 3D viewer.",
+    "actions": [{
+      "name": "inspect_selection",
+      "description": "Read the active model, selected part, hidden parts and exploded view setting."
+    }]
+  }]
+}

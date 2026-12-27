@@ -3,16 +3,17 @@ name: print-3mf
 description: Design printable parts, verify fit, package Bambu Studio multi-plate projects, and generate assembly guides with slicer estimates.
 ---
 
-Use `.venv/bin/python` from the workspace root. Use `projects/Casper/source/casper.py` as a working
-build123d example. Create a separate descriptive script per design, with
+Use Node.js 24+, `npm ci` and `npm run build` from the workspace root.
+Use `projects/casper/source/generate.ts` as a working Replicad/OpenCascade
+and GEOS WebAssembly example. Create a separate script per design, with
 dimensions in millimeters at the top. Ask for missing fit-critical dimensions
 and distinguish nominal measurements from clearance.
 
 Place the intended bed face at Z=0. Keep separate printable parts distinct.
-Export STEP and geometry-only 3MF to `output/` with matching names. Never
+Export STEP and geometry-only 3MF to `output/<name>/` with matching names. Never
 overwrite a slicer project with a geometry export.
 
-Run the script, then `.venv/bin/python check_3mf.py output/<name>.3mf`.
+Run the script, then `npm run check -- output/<name>/<plate>.3mf`.
 Compare extents and volume to the design, allowing for tessellation. Verify
 critical features such as bores separately. Report dimensions, assumptions,
 and any remaining slicer checks. Do not send jobs to a printer.
@@ -21,17 +22,19 @@ and any remaining slicer checks. Do not send jobs to a printer.
 
 ### Project layout and publication
 
-- Follow `projects/<Name>/<Name>.3mf`, `README.md` and `previews/`. Keep editable CAD scripts and traced outlines in `source/`, temporary plate exports in `output/<name>/`, and a separate assembled STEP for inspection. Preserve imported originals.
+- Use matching kebab-case names for project folders and output archives, e.g. `projects/sea-beastie/` and `output/sea-beastie/sea-beastie.3mf`. Keep display names in the guides and viewer. Keep editable CAD scripts, mesh inputs and traced outlines in `source/`.
+- Use optional `source/generate.ts` and `source/package.ts` entry points, not project-specific npm scripts or VS Code tasks. `npm run rebuild -- <name>` runs available steps and checks the resulting `output/<name>/<name>.3mf`, or checks the published archive for imported projects without either step.
 - For Casper, run these commands from the workspace root, in order:
 
   ```sh
-  .venv/bin/python projects/Casper/source/casper.py
-  .venv/bin/python projects/Casper/source/package_project.py
-  .venv/bin/python check_3mf.py output/casper/Casper.3mf
+  npm run generate -- casper
+  npm run package -- casper
+  npm run check -- casper
   ```
 
-- The packager reads the published 3MF as a preset template. Keep that input until the new project passes validation; only then replace the published copy. Refresh any separate CAD renders too: the build does not regenerate them.
-- Add project-specific part labels and assembly steps to `generate_readmes.py`, not the generated guides. After publishing locally, run `.venv/bin/python generate_readmes.py` and verify linked images, plate counts, estimates and totals. The generator slices the **published** archives, not `output/`.
+- Commit source inputs only. Both projects use `src/p2s-profile.json` for the shared Bambu preset. Keep generated archives, STEP, PDF, images and estimates under ignored `output/<name>/`. SeaBeastie uses local-coordinate triangle-only OBJ sources (v/f, mm); preserve indexed faces, winding and the placements in `design.ts`. Keep a 3MF in a project only if it is the sole source.
+- Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and slices archives into `print.json` and previews. `npm run pages` includes this step and requires Bambu Studio on macOS. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
+- For interactive inspection, open the `print-workbench-3d` workspace canvas and call `inspect_selection` to identify the user's selected part. Rebuild editable projects first; both assembly and plate views use generated packages or imported originals. Do not infer assembled positions from print-bed coordinates alone.
 
 ### Fit and print time
 

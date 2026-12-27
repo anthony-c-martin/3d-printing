@@ -1,0 +1,74 @@
+<h2>Print Workbench</h2>
+<p>Choose a project to open its guide and interactive model.</p>
+<nav id="projects" aria-label="Project guides"></nav>
+<h3>Printing</h3>
+<p>Open the downloaded 3MF as a <strong>project</strong> in Bambu Studio, not as
+  geometry. Check the printer, spool assignments and sliced layers. Save edits
+  under a new name.</p>
+<p>Casper and SeaBeastie use a Bambu Lab P2S with a 0.4 mm nozzle. On macOS,
+  Bambu Studio 02.09.02.65 reports <code>Invalid T command (T65535)</code> in
+  both projects’ end code even when slicing succeeds. Review the end code
+  against your installed printer preset before printing.</p>
+<details>
+  <summary>Using the viewer</summary>
+  <p>Choose a project at the top left. Use the adjacent buttons to switch
+    between assembly views and print plates.</p>
+  <p>Drag to rotate, right-drag to pan and scroll to zoom. Select a part in the
+    view or list to hide or isolate it. Try Angled and the Explode slider.
+    Copy the URL to share the selected view or guide.</p>
+  <p>Casper uses the designed layer heights. SeaBeastie’s two sail configurations
+    are reconstructed from the mounting features. Plate views show the original
+    print layouts.</p>
+</details>
+<details>
+  <summary>Local workbench</summary>
+  <p>With Node.js 24 or newer, run <code>npm ci</code> and <code>npm run build</code>
+    from the repository root. CAD uses Replicad/OpenCascade and GEOS WebAssembly.
+    No Python or CAD GUI is required.</p>
+  <p>In a Copilot host with workspace extensions enabled, reload extensions and
+    ask to open Print Workbench (<code>print-workbench-3d</code>). It starts
+    locally on first use. Ask about a selected part using <code>inspect_selection</code>.</p>
+  <p>Run <code>npm run rebuild -- casper</code> or <code>npm run rebuild -- sea-beastie</code>
+    to make each project available. Model changes
+    reload without resetting the camera. Selection and visibility last for the
+    open panel. Rebuild and reload extensions after changing code or dimensions.</p>
+</details>
+<details>
+  <summary>Building projects</summary>
+  <p>Use kebab-case folders under <code>projects/</code>. Keep an original
+    <code>&lt;name&gt;.3mf</code> only for imported designs without CAD source.
+    On macOS with Bambu Studio, press Cmd+Shift+B and enter the project name,
+    or run <code>npm run rebuild -- casper</code>. To run individual steps:</p>
+  <pre>npm run generate -- casper
+npm run package -- casper
+npm run check -- casper</pre>
+  <p>Rebuild runs optional <code>source/generate.ts</code> and
+    <code>source/package.ts</code> in order, then checks
+    <code>output/&lt;name&gt;/&lt;name&gt;.3mf</code>. Projects without either
+    step use their original archive.
+    <code>npm run preview -- &lt;name&gt;</code> also opens it in Bambu Studio.</p>
+  <p>Check uses the generated package or imported original. To check specific archives,
+    run <code>npm run check -- output/*/*.3mf</code>. It checks units,
+    watertightness, winding and positive volume, not printability. Overall
+    extents span all virtual beds.</p>
+  <p>Casper uses dimensions in <code>design.ts</code> and traced outlines in
+    <code>casper.json</code>. The builder writes the front view, placement PDF,
+    assembly STEP and plate STEP/3MF pairs to <code>output/casper/</code>.
+    Use the 3D viewer to inspect the assembly and backing.</p>
+  <p>SeaBeastie uses eight Wavefront OBJ meshes in <code>source/</code>.
+    Edit in millimeters and export triangulated faces with just vertex positions
+    and face indices. The davit and locator are each placed twice.
+    <code>design.ts</code> defines placements and colors. Both projects use
+    <code>src/p2s-profile.json</code> and verify the sliced result.</p>
+</details>
+<details>
+  <summary>Guides and GitHub Pages</summary>
+  <p>Edit the project’s <code>guide.html</code> fragment. On macOS,
+    <code>npm run guides</code> rebuilds editable models, then slices projects
+    with Bambu Studio to produce estimates and previews under <code>output/</code>.
+    It does not send print jobs. Commit only source files.</p>
+  <p>Run <code>npm run pages</code> and serve <code>dist/pages/</code> over HTTP
+    to preview. This includes the guides build and requires Bambu Studio.
+    Set Settings → Pages → Source to GitHub Actions. Pushes to main build and
+    publish the site and downloads from source on a macOS runner.</p>
+</details>
