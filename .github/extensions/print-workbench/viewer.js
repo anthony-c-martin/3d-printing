@@ -176,6 +176,8 @@ async function load(info, state) {
       if (mesh.name.startsWith('04')) offset.y = -24;
       if (mesh.name.startsWith('02')) offset.y = -16;
       if (mesh.name.startsWith('03')) offset.z += mesh.name.endsWith('(2)') ? 24 : -24;
+    } else if (info.assembly && info.project === 'snowflakes') {
+      offset.set(0, mesh.name.endsWith('-Hanger') ? 33 : -33, 0);
     } else if (info.assembly) {
       offset.multiplyScalar(.22);
       offset.z = (bounds.min.z - center.z) * 10;
@@ -188,7 +190,10 @@ async function load(info, state) {
   if (selected && pieces.getObjectByName(selected)) part.value = selected;
   current = info;
   if (published && !preserve) showPanel();
-  if (!preserve) view(info.sail ? -.42 : 0, info.sail ? .28 : info.assembly ? -.35 : 0, 1);
+  if (!preserve) {
+    if (info.assembly && info.project === 'snowflakes') view(.46, .24, 1);
+    else view(info.sail ? -.42 : 0, info.sail ? .28 : info.assembly ? -.35 : 0, 1);
+  }
   refresh();
 }
 

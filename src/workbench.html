@@ -5,9 +5,9 @@
 <p>Open the downloaded 3MF as a <strong>project</strong> in Bambu Studio, not as
   geometry. Check the printer, spool assignments and sliced layers. Save edits
   under a new name.</p>
-<p>Casper and SeaBeastie use a Bambu Lab P2S with a 0.4 mm nozzle. On macOS,
+<p>The projects use a Bambu Lab P2S with a 0.4 mm nozzle. On macOS,
   Bambu Studio 02.09.02.65 reports <code>Invalid T command (T65535)</code> in
-  both projects’ end code even when slicing succeeds. Review the end code
+  the P2S end code even when slicing succeeds. Review the end code
   against your installed printer preset before printing.</p>
 <details>
   <summary>Using the viewer</summary>
@@ -28,7 +28,8 @@
   <p>In a Copilot host with workspace extensions enabled, reload extensions and
     ask to open Print Workbench (<code>print-workbench-3d</code>). It starts
     locally on first use. Ask about a selected part using <code>inspect_selection</code>.</p>
-  <p>Run <code>npm run rebuild -- casper</code> or <code>npm run rebuild -- sea-beastie</code>
+  <p>Run <code>npm run rebuild -- &lt;name&gt;</code> with <code>casper</code>,
+    <code>sea-beastie</code> or <code>snowflakes</code>
     to make each project available. Model changes
     reload without resetting the camera. Selection and visibility last for the
     open panel. Rebuild and reload extensions after changing code or dimensions.</p>

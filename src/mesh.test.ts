@@ -8,6 +8,7 @@ import { estimatePart } from "./plate.ts";
 import { viewerParts } from "./viewer.ts";
 import { isFile } from "./projects.ts";
 import { modelScale } from "../projects/sea-beastie/source/design.ts";
+import { pieces, slotWidth, thickness } from "../projects/snowflakes/source/design.ts";
 
 const tetra = {
   name: "tetra", vertices: [0,0,0, 1,0,0, 0,1,0, 0,0,1],
@@ -55,6 +56,28 @@ test("Casper assembly restores the plate offsets and seats the portrait in the p
   for (const part of parts) box.union(bounds(part.name));
   assert.ok(box.getSize(new Vector3()).distanceTo(new Vector3(200, 197.291, 10.2)) < .001);
   assert.ok(Math.abs(bounds("panel_1").max.z - bounds("dog_1").min.z - .4) < .001);
+});
+
+test("Snowflakes cross at right angles with opposing open slots and aligned stops", () => {
+  const parts = viewerParts(builtProject("snowflakes"), true);
+  assert.equal(parts.length, 6);
+  for (const { name, hanger, x } of pieces) {
+    const part = parts.find(p => p.name === name)!;
+    const bounds = new Box3().setFromArray(part.vertices);
+    assert.equal(bounds.min.y, -30);
+    assert.ok(Math.abs(bounds.max.y - (hanger ? 35.4 : 30)) < .001);
+    const size = bounds.getSize(new Vector3());
+    assert.ok((hanger ? size.z : size.x) < 3);
+    const rail = [];
+    for (let i = 0; i < part.vertices.length; i += 3) {
+      const [u, y, z] = part.vertices.slice(i, i + 3);
+      const across = hanger ? u - x : z;
+      if (Math.abs(Math.abs(across) - slotWidth / 2) < .001) rail.push(y);
+    }
+    assert.equal(Math.min(...rail), hanger ? -30 : 0);
+    assert.equal(Math.max(...rail), hanger ? 0 : 30);
+    assert.ok(slotWidth > thickness);
+  }
 });
 
 test("SeaBeastie preserves its four color slots and individually selectable duplicate parts", () => {
