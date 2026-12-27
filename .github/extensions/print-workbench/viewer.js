@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { TrackballControls } from './controls.js';
 
 const published = document.documentElement.hasAttribute('data-published');
+const site = new URL('.', import.meta.url);
+if (published) {
+  // Keep downloads and guide assets rooted at the site when pushState changes directories.
+  const base = document.querySelector('base') ?? document.head.appendChild(document.createElement('base'));
+  base.href = site.href;
+}
 // Keep the Pages catalog and model schema on the same cache key as this module.
 const revision = new URL(import.meta.url).search;
 const $ = id => document.getElementById(id);
@@ -150,9 +156,25 @@ function updatePanelFocus() {
   if (overlay) $('close').focus();
 }
 
+function panelName() {
+  return location.hash.slice(1).split('/').at(-1);
+}
+
+function projectUrl(info, panel) {
+  const url = new URL(`${info.project}/`, site);
+  url.search = location.search;
+  url.searchParams.delete('view');
+  const sections = info.assembly ? [] : ['plates'];
+  if (panel === 'projects' || (panel === 'guide' && info.guide)) sections.push(panel);
+  url.hash = sections.join('/');
+  return url;
+}
+
 function showPanel() {
-  const index = location.hash === '#projects';
-  const guide = location.hash === '#guide' && current.guide;
+  const index = panelName() === 'projects';
+  const guide = panelName() === 'guide' && current.guide;
+  $('index').href = projectUrl(current, 'projects');
+  $('guide').href = projectUrl(current, 'guide');
   const returnTo = $('index').hasAttribute('aria-current') ? $('index') : $('guide');
   const hadFocus = $('panel').contains(document.activeElement);
   $('panel').hidden = !index && !guide;
@@ -172,7 +194,7 @@ function showPanel() {
     for (const [info] of projects.values()) {
       const link = document.createElement('a');
       link.textContent = info.displayName;
-      link.href = `?view=${info.slug}${info.guide ? '#guide' : ''}`;
+      link.href = projectUrl(info, 'guide');
       $('projects').append(link);
     }
     const repo = document.createElement('a');
@@ -189,6 +211,24 @@ function showPanel() {
 
 let projects = new Map();
 
+function navigate(info) {
+  if (published) {
+    const url = projectUrl(info, panelName());
+    if (url.href !== location.href) history.pushState(null, '', url);
+  }
+  selectView(info).catch(error);
+}
+
+async function followLocation(models) {
+  const slug = new URLSearchParams(location.search).get('view');
+  const project = location.pathname.slice(site.pathname.length).split('/')[0];
+  const options = projects.get(project) ?? projects.values().next().value;
+  const plates = location.hash.split('/')[0] === '#plates';
+  const info = models.find(m => m.slug === slug) ?? options.find(m => m.assembly === !plates) ?? options[0];
+  history.replaceState(null, '', projectUrl(info, panelName()));
+  return selectView(info);
+}
+
 function selectView(info, state) {
   model.value = info.project;
   const options = projects.get(info.project);
@@ -197,11 +237,18 @@ function selectView(info, state) {
     $('views').replaceChildren(...options.map(item => {
       const button = document.createElement('button');
       button.textContent = item.view;
-      button.onclick = () => selectView(item).catch(error);
+      button.onclick = () => navigate(item);
       return button;
     }));
   }
   options.forEach((item, i) => $('views').children[i].setAttribute('aria-pressed', String(item.id === info.id)));
+  if (published && current?.id === info.id) {
+    // Back can restore the displayed model while another request is still in flight.
+    ++request;
+    showPanel();
+    refresh();
+    return;
+  }
   return load(info, state);
 }
 
@@ -216,10 +263,6 @@ async function load(info, state) {
     $('download').href = `./${info.project}.3mf`;
     $('project').hidden = false;
     document.title = `${info.id} | Print Workbench`;
-    const url = new URL(location.href);
-    url.searchParams.set('view', info.slug);
-    if (!info.guide && url.hash === '#guide') url.hash = '';
-    history.replaceState(null, '', url);
   }
   const selected = preserve ? part.value : state?.selected;
   $('explode-controls').hidden = !info.assembly;
@@ -295,23 +338,23 @@ async function poll() {
     const { models, state } = await api(published ? `./catalog.json${revision}` : '/catalog');
     if (!models.length) throw new Error('No project 3MFs found.');
     if (published) {
-      window.addEventListener('hashchange', showPanel);
+      window.addEventListener('popstate', () => followLocation(models).catch(error));
       narrow.addEventListener('change', updatePanelFocus);
-      $('close').onclick = () => { location.hash = ''; };
+      $('close').onclick = () => { location.hash = projectUrl(current).hash; };
       window.addEventListener('keydown', e => {
         if (e.key === 'Escape' && !$('panel').hidden) $('close').click();
       });
     }
     const signature = JSON.stringify(models);
     if (version !== signature) {
-      const slug = new URLSearchParams(location.search).get('view');
-      const id = published ? models.find(m => m.slug === slug)?.id : current?.id || state.model;
+      const id = current?.id || state?.model;
       projects = Map.groupBy(models, item => item.project);
       delete $('views').dataset.project;
       model.replaceChildren(...Array.from(projects.values(), ([m]) => new Option(m.displayName, m.project)));
       const info = models.find(m => m.id === id) ?? models[0];
-      model.onchange = () => selectView(projects.get(model.value)[0]).catch(error);
-      await selectView(info, !current && state?.model === info.id ? state : null);
+      model.onchange = () => navigate(projects.get(model.value)[0]);
+      if (published) await followLocation(models);
+      else await selectView(info, !current && state?.model === info.id ? state : null);
       version = signature;
     }
   } catch (e) { error(e); }

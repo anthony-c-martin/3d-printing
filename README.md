@@ -6,12 +6,14 @@
 
 | Model and assembly guide | What you'll print | Source |
 | --- | --- | --- |
-| [Casper](https://anthony-c-martin.github.io/3d-printing/?view=casper-assembly#guide) | A 200 mm framed dog portrait with recessed seats for the colored pieces and a hidden wall mount. | [casper](projects/casper/source/) |
-| [Indy](https://anthony-c-martin.github.io/3d-printing/?view=indy-assembly#guide) | A matching four-color portrait with floppy ears, a pink tongue and a hand-lettered name plaque. | [indy](projects/indy/source/) |
-| [Sea Beastie](https://anthony-c-martin.github.io/3d-printing/?view=sea-beastie-assembly#guide) | A scale sailboat with raised sails, a display stand and a dinghy. | [sea-beastie](projects/sea-beastie/source/) |
-| [Snowflakes](https://anthony-c-martin.github.io/3d-printing/?view=snowflakes-assembly#guide) | Three 60 mm ornaments. Each prints flat in two pieces that slot together at right angles. | [snowflakes](projects/snowflakes/source/) |
+| [Casper](https://anthony-c-martin.github.io/3d-printing/casper/#guide) | A 200 mm framed dog portrait with recessed seats for the colored pieces and a hidden wall mount. | [casper](projects/casper/source/) |
+| [Indy](https://anthony-c-martin.github.io/3d-printing/indy/#guide) | A matching four-color portrait with floppy ears, a pink tongue and a hand-lettered name plaque. | [indy](projects/indy/source/) |
+| [Sea Beastie](https://anthony-c-martin.github.io/3d-printing/sea-beastie/#guide) | A scale sailboat with raised sails, a display stand and a dinghy. | [sea-beastie](projects/sea-beastie/source/) |
+| [Snowflakes](https://anthony-c-martin.github.io/3d-printing/snowflakes/#guide) | Three 60 mm ornaments. Each prints flat in two pieces that slot together at right angles. | [snowflakes](projects/snowflakes/source/) |
 
 Select **Plates** to see the print layout, or use **Explode** in an assembly view to see how the parts fit together.
+
+Share the project URL (e.g. `/indy/`) for a preview rendered from the assembled model. Append `#plates` or `#guide` to open a specific view. Older `?view=` links still open in the viewer.
 
 ## Printing
 
