@@ -14,10 +14,12 @@
   <p>Choose a project at the top left. Use the adjacent buttons to switch
     between assembly views and print plates.</p>
   <p>Drag to rotate, right-drag to pan and scroll to zoom. Select a part in the
-    view or list to hide or isolate it. Try Angled and the Explode slider.
+    view or list to hide or isolate it. In Assembly, try the Explode slider.
     Copy the URL to share the selected view or guide.</p>
-  <p>Casper uses the designed layer heights. Sea Beastie’s assembly is
-    reconstructed from the mounting features. Plate views show the print layouts.</p>
+  <p>Casper and Indy use the designed layer heights. Sea Beastie’s assembly is
+    reconstructed from the mounting features. Plates shows the print layouts on
+    numbered 256 mm square beds with a 16 mm grid. Rotate underneath to inspect
+    the contact faces. Fine lines mark sharp edges, including shallow recesses.</p>
 </details>
 <details>
   <summary>Local workbench</summary>
@@ -28,7 +30,7 @@
     ask to open Print Workbench (<code>print-workbench-3d</code>). It starts
     locally on first use. Ask about a selected part using <code>inspect_selection</code>.</p>
   <p>Run <code>npm run rebuild -- &lt;name&gt;</code> with <code>casper</code>,
-    <code>sea-beastie</code> or <code>snowflakes</code>
+    <code>indy</code>, <code>sea-beastie</code> or <code>snowflakes</code>
     to make each project available. Model changes
     reload without resetting the camera. Selection and visibility last for the
     open panel. Rebuild and reload extensions after changing code or dimensions.</p>
@@ -51,9 +53,10 @@ npm run check -- casper</pre>
     run <code>npm run check -- output/*/*.3mf</code>. It checks units,
     watertightness, winding and positive volume, not printability. Overall
     extents span all virtual beds.</p>
-  <p>Casper uses dimensions in <code>design.ts</code> and traced outlines in
-    <code>casper.json</code>. The builder writes the front view, placement PDF,
-    assembly STEP and plate STEP/3MF pairs to <code>output/casper/</code>.
+  <p>Casper and Indy share dimensions in <code>src/portrait/design.ts</code>
+    and use separate outlines in <code>casper.json</code> and <code>indy.json</code>.
+    The builder writes the front view, placement PDF, assembly STEP and plate
+    STEP/3MF pairs to <code>output/&lt;name&gt;/</code>.
     Use the 3D viewer to inspect the assembly and backing.</p>
   <p>Sea Beastie uses lofted hull sections and extruded sketches for the rig,
     davits and stand details. Change <code>modelScale</code> in

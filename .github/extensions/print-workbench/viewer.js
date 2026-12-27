@@ -8,8 +8,14 @@ const model = $('model'), part = $('part'), explode = $('explode');
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 10000);
 const pieces = new THREE.Group();
-const light = new THREE.DirectionalLight(0xffffff, 1.75);
-scene.add(pieces, light, new THREE.AmbientLight(0xffffff, 1.45));
+const beds = new THREE.Group();
+const edges = new THREE.LineBasicMaterial({ color: 0x101420, transparent: true, opacity: .42, depthWrite: false });
+const key = new THREE.DirectionalLight(0xffffff, 2.65);
+const fill = new THREE.DirectionalLight(0xffffff, .85);
+key.position.set(-1, 1.4, 1.2);
+fill.position.set(1, -.45, .8);
+camera.add(key, key.target, fill, fill.target);
+scene.add(pieces, beds, camera, new THREE.AmbientLight(0xffffff, .86));
 const hidden = new Set();
 let renderer, controls, current, span, version, request = 0;
 const frame = new THREE.Vector3(1, 1, 1);
@@ -26,8 +32,38 @@ async function api(path, options) {
 }
 
 function draw() {
-  light.position.copy(camera.position).sub(controls.target).normalize().add(new THREE.Vector3(-.4, .6, 0));
   renderer.render(scene, camera);
+}
+
+function buildPlate([x, y], index) {
+  const surface = document.createElement('canvas');
+  surface.width = surface.height = 1024;
+  const ctx = surface.getContext('2d');
+  ctx.scale(4, 4);
+  ctx.fillStyle = '#292b30';
+  ctx.fillRect(0, 0, 256, 256);
+  ctx.strokeStyle = '#46494e';
+  ctx.lineWidth = .5;
+  for (let i = 16; i < 256; i += 16) {
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, 256);
+    ctx.moveTo(0, i);
+    ctx.lineTo(256, i);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#959ba5';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(.75, .75, 254.5, 254.5);
+  ctx.fillStyle = '#e7eaee';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(String(index + 1).padStart(2, '0'), 6, 16);
+  const map = new THREE.CanvasTexture(surface);
+  map.colorSpace = THREE.SRGBColorSpace;
+  // Single-sided so rotating underneath still reveals the bed-contact faces.
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(256, 256), new THREE.MeshBasicMaterial({ map }));
+  bed.geometry.computeBoundingBox();
+  bed.position.set(x, y, -.02);
+  return bed;
 }
 
 function resize() {
@@ -45,6 +81,8 @@ function fit() {
   const visible = pieces.children.filter(mesh => mesh.visible);
   if (!visible.length) return;
   pieces.updateMatrixWorld();
+  beds.updateMatrixWorld();
+  if (!hidden.size) visible.push(...beds.children);
   const bounds = new THREE.Box3();
   const inverse = camera.quaternion.clone().invert();
   const rotation = new THREE.Matrix4().makeRotationFromQuaternion(inverse);
@@ -77,12 +115,14 @@ function refresh() {
   const amount = Number(explode.value);
   $('amount').textContent = `${amount}%`;
   let selected;
+  for (const bed of beds.children) bed.visible = false;
   for (const mesh of pieces.children) {
     const active = mesh.name === part.value;
     if (active) selected = mesh;
     mesh.visible = !hidden.has(mesh.name);
+    if (mesh.visible && beds.children.length) beds.children[mesh.userData.plate - 1].visible = true;
     mesh.material.emissive.setScalar(active ? .13 : 0);
-    mesh.position.copy(mesh.userData.offset).multiplyScalar(amount / 100);
+    if (current.assembly) mesh.position.copy(mesh.userData.offset).multiplyScalar(amount / 100);
   }
   $('hide').disabled = $('isolate').disabled = !selected;
   $('hide').textContent = hidden.has(part.value) ? 'Show' : 'Hide';
@@ -167,7 +207,7 @@ async function load(info, state) {
   const ticket = ++request;
   const preserve = current?.id === info.id;
   $('status').textContent = 'Loading model…';
-  const data = await api(published ? `./${info.slug}.json` : `/model?id=${encodeURIComponent(info.id)}`);
+  const { parts, beds: centers } = await api(published ? `./${info.slug}.json` : `/model?id=${encodeURIComponent(info.id)}`);
   if (ticket !== request) return;
   if (published) {
     $('guide').hidden = !info.guide;
@@ -180,24 +220,33 @@ async function load(info, state) {
     history.replaceState(null, '', url);
   }
   const selected = preserve ? part.value : state?.selected;
+  $('explode-controls').hidden = !info.assembly;
   if (!preserve) {
     hidden.clear();
     for (const name of state?.hidden ?? []) hidden.add(name);
-    explode.value = state?.explode ?? 0;
+    explode.value = info.assembly ? state?.explode ?? 0 : 0;
   }
-  for (const child of pieces.children) {
+  for (const child of [...pieces.children, ...beds.children]) {
+    for (const line of child.children) line.geometry.dispose();
     child.geometry.dispose();
+    child.material.map?.dispose();
     child.material.dispose();
   }
+  beds.clear();
+  centers.forEach((center, index) => beds.add(buildPlate(center, index)));
   pieces.clear();
   pieces.position.set(0, 0, 0);
   part.replaceChildren(new Option('Select a part', ''));
-  for (const { name, vertices, triangles, color, plate } of data) {
+  for (const { name, vertices, triangles, color, plate } of parts) {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
     geometry.setIndex(triangles);
     geometry.computeBoundingBox();
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ color, flatShading: true }));
+    const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+      color, flatShading: true, roughness: .72,
+      polygonOffset: true, polygonOffsetFactor: .5, polygonOffsetUnits: 1,
+    }));
+    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), edges));
     mesh.name = name;
     mesh.userData = { plate, size: dimensions(geometry.boundingBox) };
     pieces.add(mesh);
@@ -206,8 +255,9 @@ async function load(info, state) {
   const box = new THREE.Box3().setFromObject(pieces);
   const center = box.getCenter(new THREE.Vector3());
   pieces.position.copy(center).negate();
+  beds.position.copy(pieces.position);
   const boat = info.assembly && info.project === 'sea-beastie';
-  for (const mesh of pieces.children) {
+  if (info.assembly) for (const mesh of pieces.children) {
     const bounds = mesh.geometry.boundingBox;
     const offset = bounds.getCenter(new THREE.Vector3()).sub(center);
     if (boat) {
@@ -216,12 +266,12 @@ async function load(info, state) {
       if (mesh.name.startsWith('04')) offset.y = -24;
       if (mesh.name.startsWith('02')) offset.y = -16;
       if (mesh.name.startsWith('03')) offset.z += mesh.name.endsWith('(2)') ? 24 : -24;
-    } else if (info.assembly && info.project === 'snowflakes') {
+    } else if (info.project === 'snowflakes') {
       offset.set(0, mesh.name.endsWith('-Hanger') ? 33 : -33, 0);
-    } else if (info.assembly) {
+    } else {
       offset.multiplyScalar(.22);
       offset.z = (bounds.min.z - center.z) * 10;
-    } else offset.multiplyScalar(.25);
+    }
     mesh.userData.offset = offset;
   }
   for (const name of hidden) if (!pieces.getObjectByName(name)) hidden.delete(name);
@@ -299,7 +349,7 @@ function start() {
     if (!current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * e.offsetX / canvas.clientWidth - 1, 1 - 2 * e.offsetY / canvas.clientHeight), camera);
-    part.value = ray.intersectObjects(pieces.children.filter(m => m.visible))[0]?.object.name ?? '';
+    part.value = ray.intersectObjects(pieces.children.filter(m => m.visible), false)[0]?.object.name ?? '';
     refresh();
   });
   canvas.onkeydown = e => {

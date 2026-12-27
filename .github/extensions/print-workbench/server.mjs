@@ -21,7 +21,7 @@ export async function catalog(projects) {
     if (!info?.isFile()) continue;
     const version = `${info.mtimeMs}-${info.size}`;
     const displayName = name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    const views = ['casper', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
+    const views = ['casper', 'indy', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
     for (const view of views) {
       const id = `${displayName} · ${view}`;
       const assembly = view !== 'Plates';
@@ -32,7 +32,7 @@ export async function catalog(projects) {
 }
 
 export async function startViewer() {
-  const { viewerParts } = await import('../../../dist/src/viewer.js');
+  const { viewerModel } = await import('../../../dist/src/viewer.js');
   const { projects } = await import('../../../dist/src/projects.js');
   const html = await readFile(join(here, 'viewer.html'));
   const cache = new Map();
@@ -77,8 +77,8 @@ export async function startViewer() {
       const model = (await catalog(projects)).get(url.searchParams.get('id'));
       if (!model) return send(404, 'Unknown model');
       if (cache.get(model.id)?.version !== model.version) {
-        const parts = viewerParts(model.path, model.assembly);
-        cache.set(model.id, { version: model.version, data: JSON.stringify(parts) });
+        const data = JSON.stringify(viewerModel(model.path, model.assembly));
+        cache.set(model.id, { version: model.version, data });
       }
       return send(200, cache.get(model.id).data, 'application/json');
     } catch (error) {

@@ -1,7 +1,7 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { catalog, scripts } from '../.github/extensions/print-workbench/server.mjs';
-import { viewerParts } from './viewer.ts';
+import { viewerModel } from './viewer.ts';
 import { isFile, projects } from './projects.ts';
 
 const site = 'dist/pages';
@@ -54,8 +54,7 @@ for (const { path, version, ...model } of (await catalog(projects)).values()) {
   const folder = join('projects', project);
   if (!guides.has(project) && isFile(join(folder, 'guide.html')))
     guides.set(project, await buildGuide(project, folder));
-  const parts = viewerParts(path, assembly);
-  await writeFile(join(site, `${slug}.json`), JSON.stringify(parts));
+  await writeFile(join(site, `${slug}.json`), JSON.stringify(viewerModel(path, assembly)));
   if (!assembly) await copyFile(path, join(site, `${project}.3mf`));
   models.push({ ...model, slug, guide: guides.has(project) });
 }

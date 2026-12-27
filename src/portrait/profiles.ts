@@ -1,18 +1,11 @@
 import { readFileSync } from "node:fs";
 import init from "geos-wasm";
 import { geojsonToGeosGeom, geosGeomToGeojson } from "geos-wasm/helpers";
-import { clearance, divider, layers, project, width } from "./design.ts";
+import { clearance, divider, layers, width } from "./design.ts";
 
 export type Point = [number, number];
 export type Profile = Point[][];
 const geos = await init();
-const trace: Record<string, Profile[]> = JSON.parse(readFileSync(`${project}/source/casper.json`, "utf8"));
-const xs = trace.back[0][0].map(p => p[0]);
-const ys = trace.back[0][0].map(p => p[1]);
-const scale = width / (Math.max(...xs) - Math.min(...xs));
-const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-export const height = (Math.max(...ys) - Math.min(...ys)) * scale;
 
 // GEOS owns the temporary profiles until this one-shot build has finished fitting.
 const handles = new Set<number>();
@@ -34,7 +27,14 @@ function rings(ptr: number): Profile {
   return geometry.coordinates;
 }
 
-export function fit() {
+export function fit(name: string) {
+  const trace: Record<string, Profile[]> = JSON.parse(readFileSync(`projects/${name}/source/${name}.json`, "utf8"));
+  const xs = trace.back[0][0].map(p => p[0]);
+  const ys = trace.back[0][0].map(p => p[1]);
+  const scale = width / (Math.max(...xs) - Math.min(...xs));
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const height = (Math.max(...ys) - Math.min(...ys)) * scale;
   const parts: Record<string, number[]> = {};
   for (const [key, shapes] of Object.entries(trace)) {
     parts[key] = shapes.map(shape => polygon(shape.map(ring =>
@@ -79,5 +79,5 @@ export function fit() {
   if (seated.size !== Object.values(parts).flat().length - 1) throw new Error("Unsupported insert");
   for (const ptr of handles) geos.GEOSGeom_destroy(ptr);
   handles.clear();
-  return profiles;
+  return { profiles, height };
 }

@@ -7,6 +7,7 @@
 | Model and assembly guide | What you'll print | Source |
 | --- | --- | --- |
 | [Casper](https://anthony-c-martin.github.io/3d-printing/?view=casper-assembly#guide) | A 200 mm framed dog portrait with recessed seats for the colored pieces and a hidden wall mount. | [casper](projects/casper/source/) |
+| [Indy](https://anthony-c-martin.github.io/3d-printing/?view=indy-assembly#guide) | A matching four-color portrait with floppy ears, a pink tongue and a hand-lettered name plaque. | [indy](projects/indy/source/) |
 | [Sea Beastie](https://anthony-c-martin.github.io/3d-printing/?view=sea-beastie-assembly#guide) | A scale sailboat with raised sails, a display stand and a dinghy. | [sea-beastie](projects/sea-beastie/source/) |
 | [Snowflakes](https://anthony-c-martin.github.io/3d-printing/?view=snowflakes-assembly#guide) | Three 60 mm ornaments. Each prints flat in two pieces that slot together at right angles. | [snowflakes](projects/snowflakes/source/) |
 
@@ -26,7 +27,7 @@ npm run build
 npm run rebuild -- snowflakes
 ```
 
-Replace `snowflakes` with `casper` or `sea-beastie` to build another project. The rebuild generates the CAD, packages the plates and checks the meshes. Look in `output/<project>/` for the combined 3MF and STEP files.
+Replace `snowflakes` with `casper`, `indy` or `sea-beastie` to build another project. The rebuild generates the CAD, packages the plates and checks the meshes. Look in `output/<project>/` for the combined 3MF and STEP files.
 
 To build the full viewer and run the tests:
 

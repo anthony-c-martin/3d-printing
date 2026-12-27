@@ -1,7 +1,4 @@
-import { resolve } from "node:path";
-
-export const project = resolve("projects/casper");
-export const output = resolve("output/casper");
+export const portraits = ["casper", "indy"];
 export const width = 200;
 export const pocketDepth = 0.4;
 export const clearance = 0.22;

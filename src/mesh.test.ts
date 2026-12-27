@@ -5,7 +5,7 @@ import { Box3, Ray, Vector3 } from "three";
 import { volume } from "./mesh.ts";
 import { checkPlacement, plateCenter } from "./package.ts";
 import { estimatePart } from "./plate.ts";
-import { viewerParts } from "./viewer.ts";
+import { viewerModel, viewerParts } from "./viewer.ts";
 import { isFile } from "./projects.ts";
 import { modelScale } from "../projects/sea-beastie/source/design.ts";
 import { pieces, slotWidth, thickness } from "../projects/snowflakes/source/design.ts";
@@ -49,13 +49,43 @@ function builtProject(name: string) {
   return path;
 }
 
-test("Casper assembly restores the plate offsets and seats the portrait in the panel", () => {
-  const parts = viewerParts(builtProject("casper"), true);
-  const bounds = (name: string) => new Box3().setFromArray(parts.find(p => p.name === name)!.vertices);
-  const box = new Box3();
-  for (const part of parts) box.union(bounds(part.name));
-  assert.ok(box.getSize(new Vector3()).distanceTo(new Vector3(200, 197.291, 10.2)) < .001);
-  assert.ok(Math.abs(bounds("panel_1").max.z - bounds("dog_1").min.z - .4) < .001);
+for (const [project, height] of [["casper", 197.291], ["indy", 197.429]] as const) {
+  test(`${project} assembly restores the plate offsets and seats the portrait and lettering`, () => {
+    const parts = viewerParts(builtProject(project), true);
+    const bounds = (name: string) => new Box3().setFromArray(parts.find(p => p.name === name)!.vertices);
+    const box = new Box3();
+    for (const part of parts) box.union(bounds(part.name));
+    assert.ok(box.getSize(new Vector3()).distanceTo(new Vector3(200, height, 10.2)) < .001);
+    assert.ok(Math.abs(bounds("panel_1").max.z - bounds("dog_1").min.z - .4) < .001);
+    assert.ok(Math.abs(bounds("badge_1").max.z - bounds("script_1").min.z - .4) < .001);
+  });
+}
+
+test("Indy’s corner pairs mirror diagonally, with only the two plaque ends clipped", () => {
+  const parts = viewerParts(builtProject("indy"), true);
+  for (const [group, count] of [["corner_b", 4], ["corner_o", 8]] as const) {
+    const ornaments = parts.filter(p => p.name.startsWith(group));
+    assert.equal(ornaments.length, count);
+    const shapes = ornaments.map(({ vertices }, i) => {
+      // Reflect each corner back to the upper left, then swap axes for its second curl.
+      const center = new Box3().setFromArray(vertices).getCenter(new Vector3());
+      const points = [];
+      for (let j = 0; j < vertices.length; j += 3) {
+        const point = new Vector3().fromArray(vertices, j).sub(center);
+        if (center.x > 0) point.x *= -1;
+        if (center.y < 0) point.y *= -1;
+        if (i >= 4) point.set(-point.y, -point.x, point.z);
+        points.push(point);
+      }
+      return points;
+    });
+    for (const [i, shape] of shapes.entries()) {
+      const reference = shapes[i === 5 || i === 7 ? 5 : 0];
+      assert.equal(shape.length, reference.length);
+      assert.ok(shape.every(point => reference.some(p => p.distanceTo(point) < .001)));
+    }
+    if (group === "corner_o") assert.ok(volume(ornaments[5]) < volume(ornaments[0]));
+  }
 });
 
 test("Snowflakes cross at right angles with opposing open slots and aligned stops", () => {
@@ -81,13 +111,15 @@ test("Snowflakes cross at right angles with opposing open slots and aligned stop
 });
 
 test("Sea Beastie preserves its four color slots and individually selectable duplicate parts", () => {
-  const parts = viewerParts(builtProject("sea-beastie"), false);
+  const { parts, beds } = viewerModel(builtProject("sea-beastie"), false);
+  assert.equal(beds.length, 4);
   assert.equal(new Set(parts.map(p => p.name)).size, 9);
   assert.deepEqual(parts.filter(p => p.plate === 4).map(p => p.name), ["07-Neon-Pink-Sails"]);
   assert.equal(new Set(parts.map(p => p.color)).size, 4);
   for (const part of parts) {
     assert.ok(volume(part) > 0);
-    assert.ok(Math.abs(new Box3().setFromArray(part.vertices).min.z) < .001);
+    const [x, y] = beds[part.plate - 1];
+    checkPlacement(part, x, y, 256);
   }
 });
 

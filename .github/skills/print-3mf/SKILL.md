@@ -4,7 +4,7 @@ description: Design printable parts, verify fit, package Bambu Studio multi-plat
 ---
 
 Use Node.js 24+, `npm ci` and `npm run build` from the workspace root.
-Use `projects/casper/source/generate.ts` as a working Replicad/OpenCascade
+Use `src/portrait/generate.ts` as a working Replicad/OpenCascade
 and GEOS WebAssembly example. Create a separate script per design, with
 dimensions in millimeters at the top. Ask for missing fit-critical dimensions
 and distinguish nominal measurements from clearance.
@@ -36,6 +36,13 @@ and any remaining slicer checks. Do not send jobs to a printer.
 - Sea Beastie uses Replicad solids and recovered 2D outlines in `sketches.json`. Change `modelScale` in `projects/sea-beastie/source/design.ts` and rebuild the model and viewer. This scales joint clearances too. Keep the CAD and viewer on the same assembly poses.
 - Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and generates `print.json` and top-down mesh previews. `npm run pages` includes this step without a slicer. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
 - For interactive inspection, open the `print-workbench-3d` workspace canvas and call `inspect_selection` to identify the user's selected part. Rebuild editable projects first; both assembly and plate views use generated packages or imported originals. Do not infer assembled positions from print-bed coordinates alone.
+
+### Photo portraits
+
+- When the user requests an image-model concept, give the model the original photo for likeness and a separate frame preview for style. Ask it to replace only the portrait, keeping the frame, lettering and filament palette. For Indy, preserving the uneven ears, sloping eye line, off-center blaze and long muzzle worked better than drawing a generic smiling dog with round eyes.
+- Request a straight-on, flat-color print with broad, connected fur shapes instead of gradients or hairlines. Compare the concept with the photo and get approval before tracing. Treat the image as an art reference, not dimensionally accurate CAD.
+- Separate the approved image into color regions, merge or remove tiny islands and smooth fragile tips. Preserve defining negative spaces such as the eye openings, nostrils and tongue groove. Save editable outlines like `projects/indy/source/indy.json`, reuse `src/portrait/` for fitting and extrusion, and compare the rebuilt front view with both references.
+- Keep precise frame geometry separate from generated artwork. For interchangeable decorations, repeat one master outline per shape and check every copy against every matching pocket after fitting: clipping can break symmetry. Mirrored flat pieces can be turned over; note this in the guide.
 
 ### Fit and print time
 

@@ -1,8 +1,16 @@
 import { readParts } from "./mesh.ts";
-import { elevation } from "../projects/casper/source/design.ts";
+import { plateCenter } from "./package.ts";
+import { elevation } from "./portrait/design.ts";
 import { assembleBoat } from "../projects/sea-beastie/assembly.ts";
 import { pieces, thickness } from "../projects/snowflakes/source/design.ts";
 import { basename } from "node:path";
+
+export function viewerModel(path: string, assembly: boolean) {
+  const parts = viewerParts(path, assembly);
+  const count = assembly ? 0 : Math.max(...parts.map(part => part.plate));
+  const beds = Array.from({ length: count }, (_, i) => plateCenter(i, count));
+  return { parts, beds };
+}
 
 export function viewerParts(path: string, assembly: boolean) {
   const boat = assembly && basename(path) === "sea-beastie.3mf";
@@ -21,13 +29,13 @@ export function viewerParts(path: string, assembly: boolean) {
         v[i + 2] = piece.hanger ? z : -x;
       }
     } else if (assembly && !boat) {
-      // Undo Casper's six print-bed translations and restore the designed seat heights.
+      // Undo the portrait's six print-bed translations and restore the designed seat heights.
       const z = elevation[part.name.replace(/_\d+$/, "")];
-      if (!Number.isFinite(z)) throw new Error(`Unknown Casper piece: ${part.name}`);
-      const bed = part.plate - 1;
+      if (!Number.isFinite(z)) throw new Error(`Unknown portrait piece: ${part.name}`);
+      const [x, y] = plateCenter(part.plate - 1, 6);
       for (let i = 0; i < part.vertices.length; i += 3) {
-        part.vertices[i] -= 128 + bed % 3 * 307.2;
-        part.vertices[i + 1] -= 128 - Math.floor(bed / 3) * 307.2;
+        part.vertices[i] -= x;
+        part.vertices[i + 1] -= y;
         part.vertices[i + 2] += z;
       }
     }

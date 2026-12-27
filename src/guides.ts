@@ -3,12 +3,13 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { isFile, projects } from "./projects.ts";
 import { estimatePart, writePreview } from "./plate.ts";
 import { archive, field, readParts } from "./mesh.ts";
+import { portraits } from "./portrait/design.ts";
 
-const casperNames: Record<string, string> = {
-  back: "Backing", rim: "Frame", pink: "Pink accents (including nose)",
+const portraitNames: Record<string, string> = {
+  back: "Backing", rim: "Frame", pink: "Pink accents",
   panel: "Background", corner_o: "Orange flourishes", corner_b: "Blue flourishes",
   dog: "Portrait", badge: "Name plaque", patches: "Face markings",
-  fur: "Fur", script: "Lettering", eyes: "Eye rings", nose: "Nostrils",
+  fur: "Blue details", script: "Lettering", eyes: "Eye rings", nose: "Nostrils",
 };
 
 function duration(seconds: number) {
@@ -22,6 +23,7 @@ for (const { name, folder, output, steps, archivePath: path } of projects()) {
   const { settings, config } = archive(path);
   if (!config) throw new Error(`Missing Bambu settings for ${name}`);
   const meshes = readParts(path);
+  const portrait = portraits.includes(name);
   let time = 0, weight = 0;
   mkdirSync(`${output}/previews`, { recursive: true });
   const plates = [];
@@ -33,7 +35,7 @@ for (const { name, folder, output, steps, archivePath: path } of projects()) {
     const silhouettes = [];
     let grams = 0, seconds = 0, layers = 0;
     const label = field(plate, "plater_name");
-    const color = name === "casper" ? label.split(" ")[1].replace(/^./, c => c.toUpperCase()) : label;
+    const color = portrait ? label.split(" ")[1].replace(/^./, c => c.toUpperCase()) : label;
     const counts = new Map<string, number>();
     for (const instance of plate.model_instance) {
       const obj = config.object.find(o => o.id === field(instance, "object_id"));
@@ -47,7 +49,7 @@ for (const { name, folder, output, steps, archivePath: path } of projects()) {
       grams += estimate.grams;
       seconds += estimate.seconds;
       layers = Math.max(layers, estimate.layers);
-      const title = name === "casper" ? casperNames[part.replace(/_\d+$/, "")]
+      const title = portrait ? portraitNames[part.replace(/_\d+$/, "")]
         : part.replace(`-${color.replace(/\b\w/g, c => c.toUpperCase()).replaceAll(" ", "-")}-`, " ").replaceAll("-", " ");
       if (!title) throw new Error(`Missing display name: ${part}`);
       counts.set(title, (counts.get(title) ?? 0) + 1);
