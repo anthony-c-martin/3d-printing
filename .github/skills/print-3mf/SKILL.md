@@ -33,7 +33,7 @@ and any remaining slicer checks. Do not send jobs to a printer.
   ```
 
 - Commit source inputs only. Both projects use `src/p2s-profile.json` for the shared Bambu preset. Keep generated archives, STEP, PDF, images and estimates under ignored `output/<name>/`. Keep a 3MF in a project only if it is the sole source.
-- SeaBeastie uses Replicad solids and recovered 2D outlines in `sketches.json`. Change `modelScale` in `projects/sea-beastie/source/design.ts` and rebuild the model and viewer. This scales joint clearances too. Keep the CAD and viewer on the same assembly poses, and verify each sail option separately.
+- Sea Beastie uses Replicad solids and recovered 2D outlines in `sketches.json`. Change `modelScale` in `projects/sea-beastie/source/design.ts` and rebuild the model and viewer. This scales joint clearances too. Keep the CAD and viewer on the same assembly poses.
 - Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and generates `print.json` and top-down mesh previews. `npm run pages` includes this step without a slicer. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
 - For interactive inspection, open the `print-workbench-3d` workspace canvas and call `inspect_selection` to identify the user's selected part. Rebuild editable projects first; both assembly and plate views use generated packages or imported originals. Do not infer assembled positions from print-bed coordinates alone.
 

@@ -20,15 +20,12 @@ export async function catalog(projects) {
     const info = await stat(path, { throwIfNoEntry: false });
     if (!info?.isFile()) continue;
     const version = `${info.mtimeMs}-${info.size}`;
-    const displayName = name === 'sea-beastie' ? 'SeaBeastie'
-      : name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    const views = name === 'sea-beastie' ? ['Set sails', 'Furled']
-      : ['casper', 'snowflakes'].includes(name) ? ['Assembly'] : [];
-    for (const view of [...views, 'Plates']) {
+    const displayName = name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+    const views = ['casper', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
+    for (const view of views) {
       const id = `${displayName} · ${view}`;
       const assembly = view !== 'Plates';
-      const sail = assembly && name === 'sea-beastie' ? view : undefined;
-      models.set(id, { id, project: name, displayName, view, path, assembly, version, sail });
+      models.set(id, { id, project: name, displayName, view, path, assembly, version });
     }
   }
   return models;
@@ -70,6 +67,7 @@ export async function startViewer() {
       }
       if (req.method !== 'GET') return send(405, 'Unsupported method');
       if (url.pathname === '/') return send(200, html, 'text/html; charset=utf-8');
+      if (url.pathname === '/viewer.css') return send(200, await readFile(join(root, 'dist/viewer.css')), 'text/css');
       if (scripts.has(url.pathname)) return send(200, await readFile(scripts.get(url.pathname)), 'text/javascript');
       if (url.pathname === '/catalog') {
         const models = [...(await catalog(projects)).values()].map(({ path, ...model }) => model);
@@ -79,7 +77,7 @@ export async function startViewer() {
       const model = (await catalog(projects)).get(url.searchParams.get('id'));
       if (!model) return send(404, 'Unknown model');
       if (cache.get(model.id)?.version !== model.version) {
-        const parts = viewerParts(model.path, model.assembly, model.sail === 'Furled');
+        const parts = viewerParts(model.path, model.assembly);
         cache.set(model.id, { version: model.version, data: JSON.stringify(parts) });
       }
       return send(200, cache.get(model.id).data, 'application/json');

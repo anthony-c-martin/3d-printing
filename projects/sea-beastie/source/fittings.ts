@@ -25,12 +25,7 @@ export function davit() {
   return relief("davit", 0, 2.7)[0];
 }
 
-export function sails(furled: boolean) {
-  if (furled) {
-    let mast = relief("furled", 0, 3.16)[0];
-    for (const tie of relief("ties", 3.16, 3.61)) mast = mast.fuse(tie);
-    return mast;
-  }
+export function sails() {
   const jib = prism([[-43.7, -77.129], [-6.76, -70.065], [-3.056, 59.68], [-3.3, 59.68]], 0, 1.54);
   const main = prism([[-1.5, -63.65], [44.31, -63.25], [42.5, -51.925], [32.33, -15.325],
     [16.04, 32.675], [.09, 78.565], [-.1, 78.565]], 0, 1.54);

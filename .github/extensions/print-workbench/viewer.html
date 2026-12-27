@@ -64,98 +64,63 @@ html[data-theme="dark"] {
   --cp-sheen: rgba(255, 255, 255, 0.04);
   --cp-highlight: rgba(253, 142, 161, 0.12);
 }
-* { box-sizing:border-box }
-body { margin:0; background:var(--cp-bg); color:var(--cp-text); height:100dvh; display:flex; flex-direction:column;
-  font:14px "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif }
-header,footer,nav,.row { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-header,footer { padding:12px; background:var(--cp-bg-elevated) }
-header { border-bottom:1px solid var(--cp-border); justify-content:space-between }
-footer { border-top:1px solid var(--cp-border) }
-main { position:relative; flex:1; min-height:140px; overflow:hidden;
-  background:radial-gradient(var(--cp-border) .8px,transparent 1px) 0 0/20px 20px }
-canvas { display:block; touch-action:none; cursor:grab }
-canvas:active { cursor:grabbing }
-button,select { background:var(--cp-surface); color:inherit; border:1px solid var(--cp-border);
-  font:inherit; padding:7px 10px; border-radius:.625rem; min-width:0; max-width:100% }
-button { cursor:pointer }
-button:hover,select:hover { border-color:var(--cp-accent) }
-button:disabled { opacity:.45; cursor:default }
-:focus-visible { outline:2px solid var(--cp-accent); outline-offset:2px }
-#model { font-weight:600 }
-#views { gap:4px }
-#views button[aria-pressed="true"] { color:var(--cp-accent); border-color:var(--cp-accent); background:var(--cp-accent-soft) }
-#project[hidden] { display:none }
-#project a { color:var(--cp-link); padding:8px }
-#project a[aria-current] { color:var(--cp-accent); background:var(--cp-accent-soft); border-radius:.625rem }
-#project a[download] { background:var(--cp-accent); color:var(--cp-accent-fg); border-radius:.625rem; text-decoration:none }
-#workspace { display:flex; flex:1; min-height:0 }
-#panel { width:min(42%,440px); overflow:auto; padding:16px; line-height:1.5; overflow-wrap:anywhere;
-  background:var(--cp-bg-elevated); border-left:1px solid var(--cp-border) }
-#panel h2 { margin:0 0 12px; font-size:20px }
-#panel a { color:var(--cp-link) }
-#panel img { width:100%; display:block; border-radius:.625rem }
-#panel ol { padding-left:24px }
-#panel li { padding-left:4px; margin-bottom:12px }
-#panel li::marker { font-weight:700; color:var(--cp-accent) }
-#panel details { padding:12px; margin:8px 0; border:1px solid var(--cp-border);
-  background:var(--cp-surface); border-radius:.625rem }
-#panel summary { cursor:pointer; font-weight:600 }
-#panel pre { overflow:auto }
-#close { float:right }
-.plate { display:grid; grid-template-columns:34% 1fr; gap:12px; align-items:center;
-  padding:12px 0; border-top:1px solid var(--cp-border) }
-#projects a { padding:8px 12px; border-radius:.625rem; background:var(--cp-accent-soft) }
-@media (max-width:760px) {
-  #workspace { flex-direction:column; min-height:300px }
-  #panel { width:100%; height:52%; border-left:0; border-top:1px solid var(--cp-border) }
-  #part { flex-basis:100% }
-}
-#isolate { background:var(--cp-accent); color:var(--cp-accent-fg) }
-.row { width:100% }
-#part,input { flex:1; accent-color:var(--cp-accent); min-width:80px }
-#hint,#status,#size { color:var(--cp-text-muted); font-size:12px }
-#hint,#size { position:absolute; left:12px; pointer-events:none; background:var(--cp-panel); padding:4px 8px; border-radius:8px }
-#hint { bottom:8px }
-#size { top:8px }
-#status { overflow-wrap:anywhere }
-#status.error { color:var(--cp-danger) }
 </style>
+<link rel="stylesheet" href="./viewer.css">
 <script type="importmap">{"imports":{"three":"./three.module.js"}}</script>
-<header>
-  <select id="model" aria-label="Project"></select>
-  <nav id="views" aria-label="Project views"></nav>
-  <nav aria-label="Camera">
-    <button id="front">Front</button><button id="angle">Angled</button>
-    <button id="back">Back</button><button id="fit">Fit</button>
-  </nav>
-  <nav id="project" aria-label="Project" hidden>
+<body class="flex h-dvh flex-col bg-(--cp-bg) text-sm text-(--cp-text)">
+<header class="flex flex-wrap items-center gap-2 border-b bg-(--cp-bg-elevated) p-2 md:px-5 md:py-3">
+  <div class="hidden items-center gap-2 font-semibold min-[370px]:flex xl:mr-4">
+    <svg aria-hidden="true" class="size-7 text-(--cp-accent)" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+      <path d="m12 2 10 5-10 5L2 7zM2 12l10 5 10-5M2 17l10 5 10-5"/>
+    </svg>
+    <span class="hidden text-base xl:inline">Print Workbench</span>
+  </div>
+  <select class="min-w-0 flex-1 font-semibold sm:flex-none" id="model" aria-label="Project"></select>
+  <nav class="segmented max-sm:order-last max-sm:w-full" id="views" aria-label="Project views"></nav>
+  <nav class="ml-auto flex items-center gap-1" id="project" aria-label="Project" hidden>
     <a id="index" href="#projects">Projects</a>
-    <a id="guide" href="#guide">Assembly guide</a>
-    <a id="download" download>Download 3MF</a>
+    <a id="guide" href="#guide" aria-label="Assembly guide"><span class="hidden lg:inline">Assembly guide</span><span class="lg:hidden">Guide</span></a>
+    <a id="download" class="primary" download aria-label="Download 3MF">
+      <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+      <span><span class="hidden lg:inline">Download </span>3MF</span>
+    </a>
   </nav>
 </header>
-<div id="workspace">
-<main>
-  <canvas tabindex="0" aria-label="Model. Arrow keys rotate, plus and minus zoom, Shift and arrow keys pan."></canvas>
-  <span id="size"></span>
-  <span id="hint">Drag to rotate · Right drag to pan · Scroll to zoom · Click a part</span>
+<div id="workspace" class="flex min-h-0 flex-1">
+<main class="flex min-w-0 flex-1 flex-col items-center gap-2 overflow-hidden p-2 sm:p-3">
+  <div class="flex w-full items-center justify-between gap-2 text-xs text-(--cp-text-soft) [@media(max-height:430px)]:hidden">
+    <span id="size" class="rounded-lg bg-(--cp-panel) px-2 py-1 tabular-nums"></span>
+    <span class="hidden rounded-lg bg-(--cp-panel) px-2 py-1 xl:block">Drag to rotate · Right drag to pan · Scroll to zoom</span>
+  </div>
+  <div class="min-h-0 w-full flex-1">
+    <canvas class="size-full cursor-grab touch-none active:cursor-grabbing" tabindex="0" aria-label="Model. Arrow keys rotate, plus and minus zoom, Shift and arrow keys pan."></canvas>
+  </div>
+  <nav class="segmented shadow-(--cp-shadow)" aria-label="Camera">
+    <button id="front">Front</button><button id="angle">Angled</button>
+    <button id="back">Back</button><button id="fit" title="Fit visible parts">Fit</button>
+    <button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button>
+  </nav>
 </main>
-<aside id="panel" aria-label="Project information" hidden>
-  <button id="close" aria-label="Close panel">Close</button>
-  <div id="content"></div>
+<aside id="panel" class="z-10 w-[min(44%,28rem)] overflow-y-auto overscroll-contain border-l bg-(--cp-bg-elevated) max-md:fixed max-md:inset-0 max-md:w-full" aria-label="Project information" hidden>
+  <div class="sticky top-0 flex items-center justify-between border-b bg-(--cp-bg-elevated) px-4 py-2">
+    <span id="panel-title" class="text-xs font-semibold uppercase tracking-wider text-(--cp-text-soft)"></span>
+    <button id="close" aria-label="Close panel">Close</button>
+  </div>
+  <div id="content" class="space-y-4 p-5 leading-relaxed wrap-anywhere"></div>
 </aside>
 </div>
-<footer>
-  <div class="row">
-    <label for="explode">Explode</label><input id="explode" type="range" min="0" max="100" value="0">
-    <output for="explode" id="amount">0%</output>
+<footer class="grid items-center gap-2 border-t bg-(--cp-bg-elevated) p-2 sm:grid-cols-[1fr_2fr] md:gap-x-6 md:px-5 md:py-3">
+  <div class="flex items-center gap-3">
+    <label for="explode">Explode</label><input class="h-8 min-w-0 flex-1 cursor-pointer accent-(--cp-accent)" id="explode" type="range" min="0" max="100" value="0">
+    <output class="w-10 text-right text-xs tabular-nums" for="explode" id="amount">0%</output>
   </div>
-  <div class="row">
-    <select id="part" aria-label="Selected part"></select>
-    <button id="hide">Hide</button><button id="isolate">Isolate</button><button id="all">Show all</button>
+  <div class="flex min-w-0 items-center gap-1.5">
+    <select class="min-w-0 flex-1" id="part" aria-label="Selected part"></select>
+    <button id="hide" disabled>Hide</button><button class="primary" id="isolate" disabled>Isolate</button><button id="all" disabled>Show all</button>
   </div>
-  <div role="status" id="status">Loading model…</div>
+  <div class="col-span-full text-xs text-(--cp-text-soft) wrap-anywhere" role="status" id="status">Loading model…</div>
 </footer>
 <!-- Pages content -->
 <script type="module" src="./viewer.js"></script>
+</body>
 </html>

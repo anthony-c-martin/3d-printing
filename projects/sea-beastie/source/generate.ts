@@ -15,11 +15,10 @@ setOC(oc);
 mkdirSync(output, { recursive: true });
 
 const builders: Record<PartKey, () => Shape3D> = {
-  topsides, keel, stand, locator, davit, achilles,
-  "set-sails": () => sails(false), furled: () => sails(true),
+  topsides, keel, stand, locator, davit, achilles, sails,
 };
 const shapes = new Map<PartKey, Shape3D>();
-const assembly: (Piece & { part: PartKey })[] = [];
+const assembly: Piece[] = [];
 for (const { label, slot, parts } of plates) {
   const batch: Piece[] = [];
   const resources: string[] = [], items: string[] = [];
@@ -37,7 +36,7 @@ for (const { label, slot, parts } of plates) {
     const [dx, dy, dz, angle] = pose;
     const assembled = shape.clone().rotate(angle, [0, 0, 0], [1, 0, 0])
       .translate(dx * modelScale, dy * modelScale, dz * modelScale);
-    assembly.push({ part, name, shape: assembled, color });
+    assembly.push({ name, shape: assembled, color });
     const placed = shape.clone().rotate(rotation).translate(x * modelScale, y * modelScale, 0);
     const mesh = tessellate(name, placed, .002);
     for (let i = 0; i < mesh.vertices.length; i += 3) {
@@ -52,5 +51,4 @@ for (const { label, slot, parts } of plates) {
   await saveStep(`${output}/${label}.step`, batch);
   write3mf(`${output}/${label}.3mf`, resources, items);
 }
-await saveStep(`${output}/assembly.step`, assembly.filter(p => p.part !== "furled"));
-await saveStep(`${output}/furled.step`, assembly.filter(p => p.part !== "set-sails"));
+await saveStep(`${output}/assembly.step`, assembly);

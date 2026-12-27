@@ -12,9 +12,10 @@ const light = new THREE.DirectionalLight(0xffffff, 1.75);
 scene.add(pieces, light, new THREE.AmbientLight(0xffffff, 1.45));
 const hidden = new Set();
 let renderer, controls, current, span, version, request = 0;
+const frame = new THREE.Vector3(1, 1, 1);
 
 function error(e) {
-  $('status').className = 'error';
+  $('status').classList.add('error');
   $('status').textContent = e.message;
 }
 
@@ -34,20 +35,42 @@ function resize() {
   if (!w || !h) return;
   renderer.setSize(w, h);
   controls.handleResize();
-  const unit = (span || 1) / Math.min(w, h);
+  const unit = .58 * Math.max(frame.x / w, frame.y / h);
   Object.assign(camera, { left: -w * unit, right: w * unit, top: h * unit, bottom: -h * unit });
   camera.updateProjectionMatrix();
   draw();
 }
 
-function view(x, y, z) {
-  controls.target.set(0, 0, 0);
-  camera.up.set(0, 1, 0);
-  camera.position.set(x, y, z).normalize().multiplyScalar(2000);
+function fit() {
+  const visible = pieces.children.filter(mesh => mesh.visible);
+  if (!visible.length) return;
+  pieces.updateMatrixWorld();
+  const bounds = new THREE.Box3();
+  const inverse = camera.quaternion.clone().invert();
+  const rotation = new THREE.Matrix4().makeRotationFromQuaternion(inverse);
+  for (const mesh of visible) {
+    const transform = rotation.clone().multiply(mesh.matrixWorld);
+    bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(transform));
+  }
+  bounds.getSize(frame);
+  bounds.getCenter(controls.target).applyQuaternion(camera.quaternion);
+  camera.position.set(0, 0, 2000).applyQuaternion(camera.quaternion).add(controls.target);
   camera.zoom = 1;
-  camera.lookAt(controls.target);
   controls.update();
   resize();
+}
+
+function view(x, y, z) {
+  camera.up.set(0, 1, 0);
+  camera.position.set(x, y, z);
+  camera.lookAt(0, 0, 0);
+  fit();
+}
+
+function zoom(factor) {
+  camera.zoom *= factor;
+  camera.updateProjectionMatrix();
+  draw();
 }
 
 function refresh() {
@@ -66,7 +89,7 @@ function refresh() {
   $('all').disabled = !hidden.size;
   const count = pieces.children.length;
   const detail = selected ? ` · ${selected.name} · Plate ${selected.userData.plate} · ${selected.userData.size}` : '';
-  $('status').className = '';
+  $('status').classList.remove('error');
   $('status').textContent = `${count - hidden.size} of ${count} visible${detail}`;
   draw();
   if (published) return;
@@ -78,13 +101,29 @@ function refresh() {
 
 const dimensions = box => box.getSize(new THREE.Vector3()).toArray().map(n => n.toFixed(1)).join(' × ') + ' mm';
 
+const narrow = matchMedia('(width < 48rem)');
+function updatePanelFocus() {
+  const overlay = narrow.matches && !$('panel').hidden;
+  for (const element of document.querySelectorAll('header, main, footer')) element.inert = overlay;
+  if (overlay) $('close').focus();
+}
+
 function showPanel() {
   const index = location.hash === '#projects';
   const guide = location.hash === '#guide' && current.guide;
+  const returnTo = $('index').hasAttribute('aria-current') ? $('index') : $('guide');
+  const hadFocus = $('panel').contains(document.activeElement);
   $('panel').hidden = !index && !guide;
-  $('index').toggleAttribute('aria-current', index);
-  $('guide').toggleAttribute('aria-current', guide);
-  if ($('panel').hidden) return;
+  for (const [id, active] of [['index', index], ['guide', guide]]) {
+    if (active) $(id).setAttribute('aria-current', 'true');
+    else $(id).removeAttribute('aria-current');
+  }
+  $('panel-title').textContent = index ? 'Projects' : 'Assembly guide';
+  updatePanelFocus();
+  if ($('panel').hidden) {
+    if (hadFocus) returnTo.focus();
+    return;
+  }
   const content = $('content');
   if (index) {
     content.replaceChildren($('workbench').content.cloneNode(true));
@@ -167,10 +206,11 @@ async function load(info, state) {
   const box = new THREE.Box3().setFromObject(pieces);
   const center = box.getCenter(new THREE.Vector3());
   pieces.position.copy(center).negate();
+  const boat = info.assembly && info.project === 'sea-beastie';
   for (const mesh of pieces.children) {
     const bounds = mesh.geometry.boundingBox;
     const offset = bounds.getCenter(new THREE.Vector3()).sub(center);
-    if (info.sail) {
+    if (boat) {
       offset.multiplyScalar(.35);
       offset.y = (mesh.userData.plate - 2) * 8;
       if (mesh.name.startsWith('04')) offset.y = -24;
@@ -190,11 +230,12 @@ async function load(info, state) {
   if (selected && pieces.getObjectByName(selected)) part.value = selected;
   current = info;
   if (published && !preserve) showPanel();
+  refresh();
   if (!preserve) {
     if (info.assembly && info.project === 'snowflakes') view(.46, .24, 1);
-    else view(info.sail ? -.42 : 0, info.sail ? .28 : info.assembly ? -.35 : 0, 1);
+    else if (boat) view(-.42, .28, 1);
+    else view(0, info.assembly ? -.35 : 0, 1);
   }
-  refresh();
 }
 
 async function poll() {
@@ -203,7 +244,11 @@ async function poll() {
     if (!models.length) throw new Error('No project 3MFs found.');
     if (published) {
       window.addEventListener('hashchange', showPanel);
+      narrow.addEventListener('change', updatePanelFocus);
       $('close').onclick = () => { location.hash = ''; };
+      window.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !$('panel').hidden) $('close').click();
+      });
     }
     const signature = JSON.stringify(models);
     if (version !== signature) {
@@ -232,10 +277,9 @@ function start() {
   $('front').onclick = () => view(0, 0, 1);
   $('angle').onclick = () => view(.45, -.8, 1);
   $('back').onclick = () => view(0, 0, -1);
-  $('fit').onclick = () => {
-    const direction = camera.position.clone().sub(controls.target);
-    view(direction.x, direction.y, direction.z);
-  };
+  $('fit').onclick = fit;
+  $('plus').onclick = () => zoom(1.2);
+  $('minus').onclick = () => zoom(1 / 1.2);
   $('hide').onclick = () => {
     if (!hidden.delete(part.value)) hidden.add(part.value);
     refresh();
@@ -244,9 +288,11 @@ function start() {
     hidden.clear();
     for (const child of pieces.children) if (child.name !== part.value) hidden.add(child.name);
     refresh();
+    fit();
   };
-  $('all').onclick = () => { hidden.clear(); refresh(); };
-  part.onchange = explode.oninput = refresh;
+  $('all').onclick = () => { hidden.clear(); refresh(); fit(); };
+  part.onchange = refresh;
+  explode.oninput = () => { refresh(); fit(); };
   let down;
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('click', e => {
@@ -260,7 +306,7 @@ function start() {
     if (!current) return;
     const x = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft');
     const y = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown');
-    if (e.key === '+' || e.key === '-') camera.zoom *= e.key === '+' ? 1.2 : 1 / 1.2;
+    if (e.key === '+' || e.key === '-') zoom(e.key === '+' ? 1.2 : 1 / 1.2);
     else if (!x && !y) return;
     else if (e.shiftKey) {
       const delta = new THREE.Vector3(x, y, 0).applyQuaternion(camera.quaternion).multiplyScalar(span / 10 / camera.zoom);

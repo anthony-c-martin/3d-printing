@@ -4,10 +4,10 @@ import { assembleBoat } from "../projects/sea-beastie/assembly.ts";
 import { pieces, thickness } from "../projects/snowflakes/source/design.ts";
 import { basename } from "node:path";
 
-export function viewerParts(path: string, assembly: boolean, furled = false) {
+export function viewerParts(path: string, assembly: boolean) {
   const boat = assembly && basename(path) === "sea-beastie.3mf";
   const meshes = readParts(path);
-  const parts = boat ? assembleBoat(meshes, furled) : meshes;
+  const parts = boat ? assembleBoat(meshes) : meshes;
   const seen = new Map<string, number>();
   for (const part of parts) {
     if (assembly && basename(path) === "snowflakes.3mf") {

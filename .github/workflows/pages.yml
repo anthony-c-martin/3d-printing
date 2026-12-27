@@ -1,5 +1,6 @@
-name: Publish project viewer
+name: Build and publish project viewer
 on:
+  pull_request:
   push:
     branches: [main]
   workflow_dispatch:
@@ -8,8 +9,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.number) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:
@@ -25,10 +26,12 @@ jobs:
       - run: npm run pages
       - run: npm test
       - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
         with:
           path: dist/pages
 
   deploy:
+    if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:

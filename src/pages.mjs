@@ -7,6 +7,7 @@ import { isFile, projects } from './projects.ts';
 const site = 'dist/pages';
 await mkdir(site, { recursive: true });
 const html = await readFile('.github/extensions/print-workbench/viewer.html', 'utf8');
+await copyFile('dist/viewer.css', join(site, 'viewer.css'));
 for (const [route, path] of scripts) await copyFile(path, join(site, route));
 await copyFile('node_modules/three/LICENSE', join(site, 'three-license.txt'));
 
@@ -38,7 +39,7 @@ async function buildGuide(project, folder) {
     </div>`).join('');
   return `<template id="guide-${project}">
     <details>
-      <summary>Print plates · ${print.plates.length} · Est. ${escape(print.time)} · ${escape(print.filament)}</summary>
+      <summary>Print plates (${print.plates.length}) · Est. ${escape(print.time)} · ${escape(print.filament)}</summary>
       <p>Approximate time and filament from geometry, not sliced toolpaths. Previews show the layout only. Slice before printing to check supports and actual usage.</p>
       <p>Open the 3MF as a project in Bambu Studio. ${escape(print.profile)}</p>
       ${cards}
@@ -48,13 +49,12 @@ async function buildGuide(project, folder) {
 
 const models = [];
 for (const { path, version, ...model } of (await catalog(projects)).values()) {
-  const { project, assembly, sail } = model;
-  const variant = sail ? sail.toLowerCase().replaceAll(' ', '-') : 'assembly';
-  const slug = `${project}-${assembly ? variant : 'plates'}`;
+  const { project, assembly } = model;
+  const slug = `${project}-${assembly ? 'assembly' : 'plates'}`;
   const folder = join('projects', project);
   if (!guides.has(project) && isFile(join(folder, 'guide.html')))
     guides.set(project, await buildGuide(project, folder));
-  const parts = viewerParts(path, assembly, sail === 'Furled');
+  const parts = viewerParts(path, assembly);
   await writeFile(join(site, `${slug}.json`), JSON.stringify(parts));
   if (!assembly) await copyFile(path, join(site, `${project}.3mf`));
   models.push({ ...model, slug, guide: guides.has(project) });

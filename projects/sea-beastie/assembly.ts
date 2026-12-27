@@ -3,11 +3,11 @@ import type { Part } from "../../src/mesh.ts";
 import { plateCenter } from "../../src/package.ts";
 import { modelScale, plates } from "./source/design.ts";
 
-export function assembleBoat(parts: Part[], furled: boolean, scale = modelScale) {
+export function assembleBoat(parts: Part[], scale = modelScale) {
   const placements = plates.flatMap(plate => plate.parts);
-  return parts.filter(p => !p.name.startsWith(furled ? "07A" : "07B")).map(part => {
+  return parts.map(part => {
     const index = placements.findIndex(p => p.name === part.name);
-    if (index < 0) throw new Error(`Unknown SeaBeastie part: ${part.name}`);
+    if (index < 0) throw new Error(`Unknown Sea Beastie part: ${part.name}`);
     const [{ pose: [x, y, z, angle], rotation = 0, x: bedX, y: bedY }] = placements.splice(index, 1);
     const [cx, cy] = plateCenter(part.plate - 1, plates.length);
     // Reverse the bed placement, apply the STEP pose, then turn Z up into viewer Y up.

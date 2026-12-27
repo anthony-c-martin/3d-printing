@@ -12,7 +12,7 @@ export const standHeight = 5.8;
 export const finDepth = 19.8;
 export const hullRotation = 92;
 
-export type PartKey = "topsides" | "keel" | "stand" | "locator" | "davit" | "achilles" | "set-sails" | "furled";
+export type PartKey = "topsides" | "keel" | "stand" | "locator" | "davit" | "achilles" | "sails";
 export type Placement = {
   part: PartKey;
   name: string;
@@ -46,9 +46,7 @@ export const plates: { label: string; slot: number; tower?: number[]; parts: Pla
       pose: [sternSocket + 14.2, -.23, seam + 20, 0] },
   ] },
   { label: "Neon pink", slot: 4, parts: [
-    { part: "set-sails", name: "07A-Neon-Pink-Set-sails", x: -53.519998, y: 0,
+    { part: "sails", name: "07-Neon-Pink-Sails", x: 0, y: 0,
       pose: [mast + 3.01, 1.58, mastHeight, 90] },
-    { part: "furled", name: "07B-Neon-Pink-Furled", x: 53.499998, y: 0,
-      pose: [mast + 3.03, 1.58, mastHeight, 90] },
   ] },
 ];

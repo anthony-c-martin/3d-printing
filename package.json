@@ -6,8 +6,9 @@
     "node": ">=24"
   },
   "scripts": {
-    "build": "tsc",
-    "pages": "npm run guides && node src/pages.mjs",
+    "build": "tsc && npm run styles",
+    "styles": "tailwindcss -i .github/extensions/print-workbench/viewer.css -o dist/viewer.css --minify",
+    "pages": "npm run styles && npm run guides && node src/pages.mjs",
     "test": "node --test src/*.test.ts",
     "generate": "node src/project.ts generate",
     "package": "node src/project.ts package",
@@ -27,8 +28,10 @@
     "three": "^0.187.0"
   },
   "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24.19.5",
     "@types/three": "^0.187.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2"
   }
 }

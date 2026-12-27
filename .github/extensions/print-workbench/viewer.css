@@ -1,0 +1,51 @@
+@import "tailwindcss" source(none);
+@source "./viewer.html";
+
+@theme {
+  --font-sans: "Segoe UI", Aptos, Calibri, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: Consolas, "Courier New", Courier, monospace;
+}
+
+@layer base {
+  * { border-color: var(--cp-border); }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-(--cp-accent); }
+  main { background: radial-gradient(var(--cp-border) .8px, transparent 1px) 0 0 / 20px 20px; }
+  button, select, #project a {
+    @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[.625rem] border bg-(--cp-surface) px-2 text-xs font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-sm;
+  }
+  button:enabled:hover, select:hover, #project a:hover { @apply border-(--cp-accent); }
+  button:disabled { @apply cursor-default opacity-45; }
+}
+
+@layer components {
+  .segmented { @apply flex max-w-full items-center rounded-2xl border bg-(--cp-surface-soft) p-1; }
+  .segmented button, #project a { @apply border-transparent bg-transparent; }
+  .segmented button { @apply flex-1; }
+  .segmented button:hover, #project a:hover { @apply bg-(--cp-accent-soft); }
+  .segmented button[aria-pressed="true"], #project a[aria-current] {
+    @apply border-(--cp-border) bg-(--cp-surface) font-semibold text-(--cp-accent);
+  }
+  .primary, #project .primary { @apply border-transparent bg-(--cp-accent) text-(--cp-accent-fg); }
+  .primary:enabled:hover, #project .primary:hover { @apply bg-(--cp-accent-hover); }
+  #status.error { @apply text-(--cp-danger); }
+  #content h2 { @apply text-2xl font-semibold tracking-tight; }
+  #content h3 { @apply pt-2 text-lg font-semibold; }
+  #content a { @apply text-(--cp-link) underline underline-offset-2; }
+  #content img { @apply w-full rounded-[.625rem]; }
+  #content ol { @apply list-decimal space-y-3 pl-5; }
+  #content li { @apply pl-1 marker:font-bold marker:text-(--cp-accent); }
+  #content details { @apply space-y-3 rounded-2xl border bg-(--cp-surface) p-3; }
+  #content summary { @apply m-0 cursor-pointer font-semibold marker:text-(--cp-accent); }
+  #content details[open] summary { @apply mb-3; }
+  #content pre { @apply overflow-auto rounded-lg bg-(--cp-surface-soft) p-3; }
+  #content code { @apply text-[.9em]; }
+  .plate { @apply grid grid-cols-[30%_1fr] items-center gap-3 border-t pt-3; }
+  #projects { @apply grid gap-2; }
+  #projects a { @apply rounded-[.625rem] border bg-(--cp-surface) px-3 py-2 font-semibold text-(--cp-accent) no-underline hover:border-(--cp-accent); }
+  @media (width < 370px) {
+    #project a { @apply px-1.5; }
+  }
+  @media (height <= 430px) {
+    header, footer, main { @apply py-1; }
+  }
+}
