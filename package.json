@@ -21,6 +21,7 @@
     "fast-xml-parser": "^5.12.1",
     "fflate": "^0.8.4",
     "geos-wasm": "^3.1.1",
+    "manifold-3d": "^4.0.0",
     "pdf-lib": "^1.17.1",
     "replicad": "^1.2.2",
     "replicad-opencascadejs": "^1.2.1",

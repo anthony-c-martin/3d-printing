@@ -1,29 +1,19 @@
 import type { Part } from "../../src/mesh.ts";
 import type { ProjectConfig } from "../../src/projects.ts";
-
-// Translations from the 1:64 model to its print plate, in mm. Both roofs lift
-// straight up from the hull. The two loose boats sit alongside for display.
-const placement = new Map([
-  ["Blissful", [23, 54, 0]],
-  ["Flybridge", [20, 125, -45.5]],
-  ["Terrace", [35, 125, -34.5]],
-  ["Tender", [128 - 163, 188 + 53, 0]],
-  ["Kayak", [127 - 100, 211 + 48, 0]],
-]);
+import { Matrix4, Vector3 } from "three";
+import { plateCenter } from "../../src/package.ts";
+import { pieces, plates, pose } from "./source/design.ts";
 
 function assemble(parts: Part[]) {
   for (const part of parts) {
-    const offset = placement.get(part.name);
-    if (!offset) throw new Error(`Unknown Blissful part: ${part.name}`);
-    const [x, y, z] = offset;
+    const piece = pieces.find(p => p.name === part.name);
+    if (!piece || piece.slot !== part.plate) throw new Error(`Unexpected Blissful part: ${part.name}`);
+    const [x, y] = plateCenter(part.plate - 1, plates.length);
+    const transform = new Matrix4().makeRotationX(-Math.PI / 2).multiply(pose(piece))
+      .multiply(new Matrix4().makeTranslation(-x - piece.bed[0], -y - piece.bed[1], 0));
+    const point = new Vector3();
     const v = part.vertices;
-    // Undo the plate translation and change Z-up print coordinates to Y-up.
-    for (let i = 0; i < v.length; i += 3) {
-      const side = v[i + 1] - y;
-      v[i] -= x;
-      v[i + 1] = v[i + 2] - z;
-      v[i + 2] = -side;
-    }
+    for (let i = 0; i < v.length; i += 3) point.fromArray(v, i).applyMatrix4(transform).toArray(v, i);
   }
   return parts;
 }
@@ -31,10 +21,18 @@ function assemble(parts: Part[]) {
 const bow: [number, number, number] = [-.89, .705, 1];
 export default {
   assemble,
-  groupByName: true,
+  partLabel(name) {
+    return name.replace(/-Chair-\d+$/, " chair top").replaceAll("-", " ");
+  },
   cameras: { initial: bow, angle: bow, front: [-1, 0, 0], back: [1, 0, 0] },
   explode({ name }) {
-    const roof = name === "Flybridge" || name === "Terrace";
-    return [0, roof ? 47 : 0, name === "Tender" ? 22 : name === "Kayak" ? 13 : 0];
+    const piece = pieces.find(p => p.name === name)!;
+    if (piece.yaw !== undefined) {
+      const angle = piece.yaw * Math.PI / 180;
+      return [18 * Math.sin(angle), piece.roof ? 47 : 0, 18 * Math.cos(angle)];
+    }
+    if (piece.roof) return [0, name === piece.roof ? 47 : 62, 0];
+    if (name === "Bicycles") return [0, 18, 0];
+    return [0, name === "Waterline" ? -15 : 0, name === "Tender" ? 22 : name === "Kayak" ? 13 : 0];
   },
 } satisfies ProjectConfig;

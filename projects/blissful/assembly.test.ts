@@ -3,23 +3,25 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Box3, Ray, Vector3 } from "three";
+import init from "manifold-3d";
 import { readParts, volume } from "../../src/mesh.ts";
 import { checkPlacement } from "../../src/package.ts";
 import { viewerModel } from "../../src/viewer.ts";
+import { builtProject } from "../../src/test-helpers.ts";
+import { colors, pieces, windows } from "./source/design.ts";
 
 const path = "projects/blissful/blissful.3mf";
 
-test("Blissful slice results match both downloads", () => {
+test("Blissful slice results match both original downloads", () => {
   const folder = "projects/blissful";
-  const report = JSON.parse(readFileSync(`${folder}/slicing.json`, "utf8"));
+  const report = JSON.parse(readFileSync(`${folder}/source/slicing.json`, "utf8"));
   for (const file of ["blissful.3mf", "blissful-single.3mf"])
     assert.equal(createHash("sha256").update(readFileSync(`${folder}/${file}`)).digest("hex"), report[file].sha256);
 });
 
-test("Blissful keeps the same five pieces on one bed with or without the AMS", () => {
-  const { parts, beds } = viewerModel(path, false);
+test("Blissful originals keep the same five pieces on one bed with or without the AMS", () => {
+  const parts = readParts(path);
   const single = readParts("projects/blissful/blissful-single.3mf");
-  assert.deepEqual(beds, [[128, 128]]);
   assert.equal(parts.length, 20);
   assert.deepEqual(single.map(p => p.name), ["Blissful", "Flybridge", "Terrace", "Tender", "Kayak"]);
   for (const piece of single) {
@@ -36,8 +38,86 @@ test("Blissful keeps the same five pieces on one bed with or without the AMS", (
   }
 });
 
+test("Blissful fits four single-filament plates without overlapping print footprints", () => {
+  const { parts, beds } = viewerModel(builtProject("blissful"), false);
+  assert.equal(beds.length, 4);
+  assert.equal(parts.length, 16);
+  assert.deepEqual(parts.filter(p => p.color === "#005BF1").map(p => p.name).sort(), ["Grill", "Waterline"]);
+  for (const name of ["Lady", "Bicycles"])
+    assert.equal(parts.find(p => p.name === name)?.color, "#FF5F00");
+  assert.equal(new Set(parts.map(p => p.name)).size, parts.length);
+  for (const [index, bed] of beds.entries()) {
+    const batch = parts.filter(p => p.plate === index + 1);
+    assert.deepEqual([...new Set(batch.map(p => p.color))], [colors[index]]);
+    const boxes: Box3[] = [];
+    for (const p of batch) {
+      checkPlacement(p, bed[0], bed[1], 256);
+      const box = new Box3().setFromArray(p.vertices).expandByScalar(2);
+      assert.ok(!boxes.some(other => other.intersectsBox(box)), p.name);
+      boxes.push(box);
+    }
+  }
+});
+
+test("Blissful pieces are connected and seat without interference", async () => {
+  const wasm = await init();
+  wasm.setup();
+  const { parts } = viewerModel(builtProject("blissful"), true);
+  const solids = parts.map(p => new wasm.Manifold(new wasm.Mesh64({ numProp: 3,
+    vertProperties: Float64Array.from(p.vertices), triVerts: Uint32Array.from(p.triangles) })));
+  for (const [i, a] of solids.entries()) {
+    const { name } = parts[i];
+    assert.equal(a.decompose().length, 1, name);
+    for (const b of solids.slice(0, i))
+      assert.ok(a.intersect(b).volume() < .0001, `${name} intersects another part`);
+    if (["Tender", "Kayak", "Blissful"].includes(name)) continue;
+    const piece = pieces.find(p => p.name === name)!;
+    const parent = piece.roof && piece.roof !== name ? piece.roof : "Blissful";
+    const base = solids[parts.findIndex(p => p.name === parent)];
+    const angle = (piece.yaw ?? 0) * Math.PI / 180;
+    const direction = piece.yaw === undefined ? new Vector3(0, name === "Waterline" ? -1 : 1, 0)
+      : new Vector3(Math.sin(angle), 0, Math.cos(angle));
+    const moved = (distance: number) => a.translate(direction.clone().multiplyScalar(distance).toArray());
+    // A shallow intrusion distinguishes a useful mating face from point contact.
+    assert.ok(moved(-.01).intersect(base).volume() > .4, `${name} lacks contact with ${parent}`);
+    for (const distance of [.05, .2, .4, .6, .8, 1, 1.4, 2, 5, 10, 20, 35])
+      assert.ok(moved(distance).intersect(base).volume() < .0001, `${name} binds at ${distance} mm`);
+    const roof = piece.roof === name;
+    if (!roof && !["Waterline", "Bicycles", "Lady", "Nameplate"].includes(name)) continue;
+    const gap = roof ? .32 : .22;
+    for (const axis of [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]) {
+      if (Math.abs(axis.dot(direction)) > .001) continue;
+      for (const sign of [-1, 1]) {
+        const overlap = (d: number) => a.translate(axis.clone().multiplyScalar(d * sign).toArray()).intersect(base).volume();
+        assert.ok(overlap(gap - .01) < .0001 && overlap(gap + .01) > .0001, `${name} clearance`);
+      }
+    }
+  }
+});
+
+test("All 19 windows are blind recesses in the grey cabin", async () => {
+  const wasm = await init();
+  wasm.setup();
+  const { parts } = viewerModel(builtProject("blissful"), true);
+  const hull = parts.find(p => p.name === "Blissful")!;
+  assert.equal(hull.color, "#929499");
+  const solid = new wasm.Manifold(new wasm.Mesh64({ numProp: 3,
+    vertProperties: Float64Array.from(hull.vertices), triVerts: Uint32Array.from(hull.triangles) }));
+  assert.equal(windows.length, 19);
+  for (const { mount: [x, y, z], yaw, width } of windows) {
+    const angle = yaw! * Math.PI / 180;
+    const probe = (out: number, across = 0) => wasm.Manifold.cube(.05, true)
+      .translate(x + out * Math.sin(angle) + across * Math.cos(angle), z,
+        -y + out * Math.cos(angle) - across * Math.sin(angle)).intersect(solid).volume();
+    assert.ok(probe(-.05) > .0001);
+    assert.equal(probe(.05), 0);
+    assert.ok(probe(.35, width / 2 + .4) > .0001);
+    assert.equal(probe(.45, width / 2 + .4), 0);
+  }
+});
+
 test("Blissful seats both roofs with clearance above all eight pins", () => {
-  const { parts, beds } = viewerModel(path, true);
+  const { parts, beds } = viewerModel(builtProject("blissful"), true);
   assert.equal(beds.length, 0);
   function surface(name: string, x: number, side: number, fromAbove: boolean) {
     const ray = new Ray(new Vector3(x, fromAbove ? 100 : -1, side), new Vector3(0, fromAbove ? -1 : 1, 0));
