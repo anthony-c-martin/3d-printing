@@ -8,7 +8,7 @@ export type Mesh = { name: string; vertices: number[]; triangles: number[] };
 export type Part = Mesh & { color: string; plate: number };
 type Metadata = { metadata: { key: string; value: string }[] };
 type Config = {
-  object: (Metadata & { id: string })[];
+  object: (Metadata & { id: string; part?: (Metadata & { id: string })[] })[];
   plate: (Metadata & { model_instance: Metadata[] })[];
 };
 type Ref = { objectid: string; transform?: string; "p:path"?: string };
@@ -25,7 +25,7 @@ type Model = { unit?: string; resources: { object: Resource[] }; build: { item: 
 
 const parser = new XMLParser({
   ignoreAttributes: false, attributeNamePrefix: "", processEntities: false,
-  isArray: key => ["object", "component", "item", "vertex", "triangle", "plate", "model_instance", "metadata"].includes(key),
+  isArray: key => ["object", "part", "component", "item", "vertex", "triangle", "plate", "model_instance", "metadata"].includes(key),
 });
 
 export function field(node: Metadata, key: string) {
@@ -70,8 +70,6 @@ export function readParts(path: string) {
     const obj = config?.object.find(o => o.id === item.objectid);
     const plate = config?.plate.find(p => p.model_instance.some(i => field(i, "object_id") === item.objectid));
     if (config && (!obj || !plate)) throw new Error(`Unassigned object ${item.objectid}`);
-    const color = obj ? settings.filament_colour[Number(field(obj, "extruder")) - 1] : "#929499";
-    if (!/^#[\da-f]{6}$/i.test(color)) throw new Error(`Invalid filament color ${color}`);
     function visit(file: string, ref: Ref, parent: Matrix4, depth: number) {
       if (depth > 32) throw new Error("Cyclic or excessively nested 3MF components");
       if (ref["p:path"]) file = posix.resolve("/", posix.dirname(file), ref["p:path"]).slice(1);
@@ -83,6 +81,11 @@ export function readParts(path: string) {
         return;
       }
       if (!resource.mesh) throw new Error("Missing mesh");
+      // A Bambu object may have several material volumes sharing one plate placement.
+      const part = obj?.part?.find(p => p.id === resource.id);
+      const slot = part?.metadata.find(m => m.key === "extruder")?.value;
+      const color = obj ? settings.filament_colour[Number(slot ?? field(obj, "extruder")) - 1] : "#929499";
+      if (!/^#[\da-f]{6}$/i.test(color)) throw new Error(`Invalid filament color ${color}`);
       const vertices: number[] = [];
       for (const { x, y, z } of resource.mesh.vertices.vertex) {
         new Vector3(+x, +y, +z).applyMatrix4(matrix).toArray(vertices, vertices.length);

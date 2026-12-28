@@ -1,9 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isFile, projects } from "./projects.ts";
 import { estimatePart, writePreview } from "./plate.ts";
 import { archive, field, readParts } from "./mesh.ts";
 import { portraits } from "./portrait/design.ts";
+import { shareImage } from "./share.ts";
 
 const portraitNames: Record<string, string> = {
   back: "Backing", rim: "Frame", pink: "Pink accents",
@@ -23,9 +25,35 @@ for (const { name, folder, output, steps, archivePath: path } of projects()) {
   const { settings, config } = archive(path);
   if (!config) throw new Error(`Missing Bambu settings for ${name}`);
   const meshes = readParts(path);
+  const profile = `Saved profile: ${settings.printer_settings_id}, ${settings.print_settings_id}, ` +
+    `${settings.sparse_infill_density} sparse infill, ${settings.filament_settings_id[0]}.`;
+  mkdirSync(`${output}/previews`, { recursive: true });
+
+  // Imported AMS projects can have several color volumes per physical piece.
+  // A saved single-plate slice includes flushing and changes that geometry alone misses.
+  const report = `${folder}/slicing.json`;
+  if (isFile(report)) {
+    const slice = JSON.parse(readFileSync(report, "utf8"))[`${name}.3mf`];
+    if (slice?.sha256 !== createHash("sha256").update(readFileSync(path)).digest("hex") || config.plate.length !== 1)
+      throw new Error(`Expected a matching single-plate slice for ${name}`);
+    const names = new Set(meshes.map(part => part.name));
+    if (!names.size || names.size !== config.plate[0].model_instance.length)
+      throw new Error(`Incomplete layout: ${name}`);
+    if (!Number.isFinite(slice.seconds) || slice.seconds <= 0 || !Number.isFinite(slice.filament_g) || slice.filament_g <= 0)
+      throw new Error(`Invalid slicer estimate for ${name}`);
+    const time = duration(slice.seconds);
+    const filament = `${slice.filament_g.toFixed(1)} g`;
+    const id = Number(field(config.plate[0], "plater_id"));
+    const preview = `previews/plate_${id}.png`;
+    await shareImage(`${output}/${preview}`, meshes, "plate");
+    const color = `${new Set(meshes.map(part => part.color)).size} colors`;
+    const plates = [{ id, color, parts: [...names].join(", "), time, filament, preview }];
+    const data = { profile, time, filament, plates, sliced: true };
+    writeFileSync(`${output}/print.json`, JSON.stringify(data, null, 2) + "\n");
+    continue;
+  }
   const portrait = portraits.includes(name);
   let time = 0, weight = 0;
-  mkdirSync(`${output}/previews`, { recursive: true });
   const plates = [];
   for (const plate of config.plate) {
     const id = Number(field(plate, "plater_id"));
@@ -62,8 +90,6 @@ for (const { name, folder, output, steps, archivePath: path } of projects()) {
     await writePreview(`${output}/${preview}`, id, config.plate.length, silhouettes);
     plates.push({ id, color, parts, time: duration(seconds), filament: `${grams.toFixed(1)} g`, preview });
   }
-  const profile = `Saved profile: ${settings.printer_settings_id}, ${settings.print_settings_id}, ` +
-    `${settings.sparse_infill_density} sparse infill, ${settings.filament_settings_id[0]}.`;
   const data = { profile, time: duration(time), filament: `${weight.toFixed(1)} g`, plates };
   writeFileSync(`${output}/print.json`, JSON.stringify(data, null, 2) + "\n");
 }

@@ -1,6 +1,7 @@
 import { readParts } from "./mesh.ts";
 import { plateCenter } from "./package.ts";
 import { elevation } from "./portrait/design.ts";
+import { assembleBlissful } from "../projects/blissful/assembly.ts";
 import { assembleBoat } from "../projects/sea-beastie/assembly.ts";
 import { pieces, thickness } from "../projects/snowflakes/source/design.ts";
 import { basename } from "node:path";
@@ -15,6 +16,8 @@ export function viewerModel(path: string, assembly: boolean) {
 export function viewerParts(path: string, assembly: boolean) {
   const boat = assembly && basename(path) === "sea-beastie.3mf";
   const meshes = readParts(path);
+  // Preserve one shared part name for all four volumes of each physical piece.
+  if (basename(path) === "blissful.3mf") return assembly ? assembleBlissful(meshes) : meshes;
   const parts = boat ? assembleBoat(meshes) : meshes;
   const seen = new Map<string, number>();
   for (const part of parts) {

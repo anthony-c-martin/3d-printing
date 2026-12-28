@@ -5,6 +5,8 @@ import type { Part } from "./mesh.ts";
 // Render an orthographic view during the Pages build, without a browser or GPU.
 export async function shareImage(path: string, parts: Part[], project: string) {
   const eye = project === "sea-beastie" ? new Vector3(-.42, .28, 1)
+    : project === "blissful" ? new Vector3(-.89, .705, 1)
+    : project === "plate" ? new Vector3(0, 0, 1)
     : project === "snowflakes" ? new Vector3(.46, .24, 1) : new Vector3(0, -.18, 1);
   const view = new Matrix4().lookAt(eye, new Vector3(), new Vector3(0, 1, 0)).transpose();
   const bounds = new Box3();

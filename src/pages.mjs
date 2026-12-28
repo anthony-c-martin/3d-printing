@@ -29,7 +29,8 @@ async function shareMetadata({ project, displayName, assembly }, parts, print) {
   const title = `${escape(displayName)} — 3D Print Workbench`;
   const url = `${publicRoot}${project}/`;
   const estimates = print ? ` Estimated print: ${escape(print.time)}, ${escape(print.filament)}.` : '';
-  const description = `Explore the ${escape(displayName)} ${assembly ? 'assembly' : 'print layout'} in 3D. ${size} mm · ${parts.length} parts.${estimates}`;
+  const partCount = new Set(parts.map(part => part.name)).size;
+  const description = `Explore the ${escape(displayName)} ${assembly ? 'assembly' : 'print layout'} in 3D. ${size} mm · ${partCount} parts.${estimates}`;
   return `<title>${title}</title>
 <link rel="canonical" href="${url}">
 <meta name="description" content="${description}">
@@ -55,8 +56,9 @@ async function buildGuide(project, folder, print) {
     return `${attribute}="./${project}/${file}"`;
   });
   for (const file of assets) {
-    if (!/^(previews\/)?[\w-]+\.(png|pdf|step)$/.test(file)) throw new Error(`Invalid guide asset: ${file}`);
-    await copyFile(join(generated, file), join(output, file));
+    const archive = /^[\w-]+\.3mf$/.test(file);
+    if (!archive && !/^(previews\/)?[\w-]+\.(png|pdf|step)$/.test(file)) throw new Error(`Invalid guide asset: ${file}`);
+    await copyFile(join(archive ? folder : generated, file), join(output, file));
   }
   const cards = print.plates.map(plate => `
     <div class="plate">
@@ -66,10 +68,13 @@ async function buildGuide(project, folder, print) {
       <div><strong>${escape(plate.id)} · ${escape(plate.color)}</strong><br>
         ${escape(plate.parts)}<br>${escape(plate.time)} · ${escape(plate.filament)}</div>
     </div>`).join('');
+  const estimate = print.sliced
+    ? 'Bambu Studio estimates include filament changes and flushing.'
+    : 'Approximate time and filament from geometry, not sliced toolpaths.';
   return `<template id="guide-${project}">
     <details>
       <summary>Print plates (${print.plates.length}) · Est. ${escape(print.time)} · ${escape(print.filament)}</summary>
-      <p>Approximate time and filament from geometry, not sliced toolpaths. Previews show the layout only. Slice before printing to check supports and actual usage.</p>
+      <p>${estimate} Previews show the layout only. Slice before printing to check supports and actual usage.</p>
       <p>Open the 3MF as a project in Bambu Studio. ${escape(print.profile)}</p>
       ${cards}
       <p>Estimates include all saved parts. Totals use unrounded values.</p>
