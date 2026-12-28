@@ -5,7 +5,7 @@ import { meshXml, write3mf } from "../../../src/export.ts";
 import { writeFacetedStep } from "./faceted.ts";
 import {
   bikeDeck, bikes, clearance, dog, dogBench, furnishings, heights, pieces, pins, plates, recess,
-  rings, sign, waterline, windows,
+  platformSeat, rings, sign, transom, waterline, windows,
   type Piece,
 } from "./design.ts";
 
@@ -36,9 +36,32 @@ function panel(width: number, height: number, gap = 0) {
     .offset(radius + gap, "Round", 2, 24);
 }
 
-// Keep the split below the cabin floor. Two asymmetric locators prevent a
-// reversed base and leave a small glue reservoir above each pin.
-let [hull, bottom] = source("Blissful", 23, 54).splitByPlane([0, 0, 1], waterline);
+const [steps, boat] = source("Blissful", 23, 54).splitByPlane([1, 0, 0], transom);
+// Carry the blue hull under the swim platform, bevel the projecting lip
+// and leave room for the grey steps to slide against the transom.
+const flange = Solid.hull([3, 4.3].flatMap(z =>
+  steps.slice(z).toPolygons()[0].map(([x, y]): Vec3 => [x, y, z])));
+const [treads, platform] = steps.add(flange).splitByPlane([0, 0, 1], platformSeat);
+shapes.set("Stern-Steps", treads.trimByPlane([1, 0, 0], transom + clearance)
+  .translate(-transom, 0, -platformSeat));
+
+// Lift the nine fittings out of the sunken aft cabin before filling it
+// to deck level. A 1.6 mm grey floor covers the flat blue hull.
+const cabinFloor = 4;
+const [above, below] = boat.splitByPlane([0, 0, 1], cabinFloor);
+const [structure, ...fittings] = above.decompose().sort((a, b) => b.volume() - a.volume());
+if (fittings.length !== 9) throw new Error(`Expected nine aft fittings, found ${fittings.length}`);
+const fill = Solid.cube([81, 46, bikeDeck - cabinFloor]).translate(89, -23, cabinFloor);
+const [deck, keel] = Solid.union([structure, below, fill]).splitByPlane([0, 0, 1], waterline);
+const raised = fittings.map(part => {
+  const fitting = part.translate(0, 0, bikeDeck - cabinFloor);
+  // The tall forward fitting needs to move inboard to clear the stairwell.
+  const position = fitting.intersect(structure).volume() > .001 ? fitting.translate(0, -2, 0) : fitting;
+  if (position.intersect(structure).volume() > .001) throw new Error("Cabin fitting intersects structure");
+  return position;
+});
+let hull = Solid.union([deck, ...raised]);
+let bottom = keel.add(platform);
 for (const [x, y] of pins) {
   bottom = bottom.add(Solid.cylinder(1, 3, 3, 48).translate(x, y, waterline - .2));
   hull = hull.subtract(Solid.cylinder(1.2, 3 + clearance, 3 + clearance, 48).translate(x, y, waterline - .2));

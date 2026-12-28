@@ -33,6 +33,7 @@ export default {
     }
     if (piece.roof) return [0, name === piece.roof ? 47 : 62, 0];
     if (name === "Bicycles") return [0, 18, 0];
+    if (name === "Stern-Steps") return [12, 10, 0];
     return [0, name === "Waterline" ? -15 : 0, name === "Tender" ? 22 : name === "Kayak" ? 13 : 0];
   },
 } satisfies ProjectConfig;

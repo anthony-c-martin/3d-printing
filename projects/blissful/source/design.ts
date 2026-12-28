@@ -3,8 +3,9 @@ import type { Vec3 } from "manifold-3d";
 
 export const colors = ["#929499", "#005BF1", "#FF5F00", "#FF1493"];
 export const plates = ["Grey", "Blue", "Neon_Orange", "Neon_Pink"].map((label, i) => ({ label, slot: i + 1 }));
-export const waterline = 2.4, clearance = .22, recess = .4;
-export const pins = [[26, -10], [187, 10]];
+export const waterline = 10.4, clearance = .22, recess = .4;
+export const transom = 200.03125, platformSeat = 4.4;
+export const pins = [[26, -18], [187, 10]];
 export const seat = 8.55, grill = 2.45;
 export const heights = { Flybridge: 45.5, Terrace: 34.5 };
 export const bikeDeck = 12, dogBench = 5.73;
@@ -24,6 +25,7 @@ export const main: Piece[] = [
   { name: "Blissful", slot: 1, bed: [0, -42], mount: [105, 0, waterline] },
   { name: "Flybridge", slot: 1, bed: [-54, 36], mount: [55, 0, heights.Flybridge], roof: "Flybridge" },
   { name: "Terrace", slot: 1, bed: [53, 36], mount: [139, 0, heights.Terrace], roof: "Terrace" },
+  { name: "Stern-Steps", slot: 1, bed: [0, 36], mount: [transom, 0, platformSeat] },
   { name: "Waterline", slot: 2, bed: [0, -65], mount: [106, 0, 0] },
   { name: "Tender", slot: 3, bed: [0, -24], mount: [185, -53, 0] },
   { name: "Kayak", slot: 4, bed: [0, -20], mount: [124.5, -48, 0] },

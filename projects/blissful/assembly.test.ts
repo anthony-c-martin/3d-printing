@@ -41,7 +41,8 @@ test("Blissful originals keep the same five pieces on one bed with or without th
 test("Blissful fits four single-filament plates without overlapping print footprints", () => {
   const { parts, beds } = viewerModel(builtProject("blissful"), false);
   assert.equal(beds.length, 4);
-  assert.equal(parts.length, 16);
+  assert.equal(parts.length, 17);
+  assert.equal(parts.find(p => p.name === "Stern-Steps")?.color, "#929499");
   assert.deepEqual(parts.filter(p => p.color === "#005BF1").map(p => p.name).sort(), ["Grill", "Waterline"]);
   for (const name of ["Lady", "Bicycles"])
     assert.equal(parts.find(p => p.name === name)?.color, "#FF5F00");
@@ -68,8 +69,32 @@ test("Blissful pieces are connected and seat without interference", async () => 
   for (const [i, a] of solids.entries()) {
     const { name } = parts[i];
     assert.equal(a.decompose().length, 1, name);
+    if (name === "Waterline") {
+      assert.ok(Math.abs(a.boundingBox().max[1] - 11.2) < .001);
+      const keel = a.rotate(90, 0, 0);
+      for (const height of [4.5, 7, 10.3]) {
+        const section = keel.slice(height);
+        assert.equal(section.toPolygons().length, 1);
+        assert.ok(section.area() > 10500);
+      }
+      assert.equal(keel.slice(10.5).decompose().length, 2);
+      const deck = solids[parts.findIndex(p => p.name === "Blissful")];
+      assert.ok(Math.abs(deck.boundingBox().min[1] - 10.4) < .001);
+      assert.ok(a.translate(0, .001, 0).intersect(deck).volume() > 11);
+    }
     for (const b of solids.slice(0, i))
       assert.ok(a.intersect(b).volume() < .0001, `${name} intersects another part`);
+    if (name === "Stern-Steps") {
+      const keel = solids[parts.findIndex(p => p.name === "Waterline")];
+      const deck = solids[parts.findIndex(p => p.name === "Blissful")];
+      assert.ok(Math.abs(a.boundingBox().min[1] - 4.4) < .001);
+      assert.ok(a.translate(0, -.01, 0).intersect(keel).volume() > 3.8);
+      assert.ok(a.translate(.5, .1, 0).intersect(keel).volume() < .0001);
+      const base = keel.rotate(90, 0, 0).slice(4.3);
+      assert.equal(base.bounds().max[0].toFixed(2), "209.08");
+      assert.ok(Math.abs(a.minGap(deck, 1) - .22) < .001);
+      continue;
+    }
     if (["Tender", "Kayak", "Blissful"].includes(name)) continue;
     const piece = pieces.find(p => p.name === name)!;
     const parent = piece.roof && piece.roof !== name ? piece.roof : "Blissful";
