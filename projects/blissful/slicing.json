@@ -1,0 +1,12 @@
+{
+  "blissful.3mf": {
+    "sha256": "d156f01764b02c7829b8d94a7ccfc724091b3c5a774ae93a84648944460f7720",
+    "filament_g": 617.32,
+    "seconds": 131741
+  },
+  "blissful-single.3mf": {
+    "sha256": "c3d4bd10c516fb1b1d302c56e46099d4a87e1bfb917846d07a4469bb85965b9b",
+    "filament_g": 136.0,
+    "seconds": 37923
+  }
+}

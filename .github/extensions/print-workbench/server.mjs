@@ -21,7 +21,7 @@ export async function catalog(projects) {
     if (!info?.isFile()) continue;
     const version = `${info.mtimeMs}-${info.size}`;
     const displayName = name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    const views = ['casper', 'indy', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
+    const views = ['blissful', 'casper', 'indy', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
     for (const view of views) {
       const id = `${displayName} · ${view}`;
       const assembly = view !== 'Plates';

@@ -24,6 +24,8 @@ key.position.set(-1, 1.4, 1.2);
 fill.position.set(1, -.45, .8);
 camera.add(key, key.target, fill, fill.target);
 scene.add(pieces, beds, camera, new THREE.AmbientLight(0xffffff, .86));
+// A printed part can span several filament meshes with the same name.
+const partBounds = new Map();
 const hidden = new Set();
 let renderer, controls, current, span, version, request = 0;
 const frame = new THREE.Vector3(1, 1, 1);
@@ -135,8 +137,8 @@ function refresh() {
   $('hide').disabled = $('isolate').disabled = !selected;
   $('hide').textContent = hidden.has(part.value) ? 'Show' : 'Hide';
   $('all').disabled = !hidden.size;
-  const count = pieces.children.length;
-  const detail = selected ? ` · ${selected.name} · Plate ${selected.userData.plate} · ${selected.userData.size}` : '';
+  const count = partBounds.size;
+  const detail = selected ? ` · ${selected.name} · Plate ${selected.userData.plate} · ${dimensions(partBounds.get(selected.name))}` : '';
   $('status').classList.remove('error');
   $('status').textContent = `${count - hidden.size} of ${count} visible${detail}`;
   draw();
@@ -280,6 +282,7 @@ async function load(info, state) {
   beds.clear();
   centers.forEach((center, index) => beds.add(buildPlate(center, index)));
   pieces.clear();
+  partBounds.clear();
   pieces.position.set(0, 0, 0);
   part.replaceChildren(new Option('Select a part', ''));
   for (const { name, vertices, triangles, color, plate } of parts) {
@@ -293,9 +296,13 @@ async function load(info, state) {
     }));
     mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), edges));
     mesh.name = name;
-    mesh.userData = { plate, size: dimensions(geometry.boundingBox) };
+    mesh.userData.plate = plate;
     pieces.add(mesh);
-    part.add(new Option(`${plate} · ${name.replaceAll('_', ' ')}`, name));
+    if (!partBounds.has(name)) {
+      partBounds.set(name, new THREE.Box3());
+      part.add(new Option(`${plate} · ${name.replaceAll('_', ' ')}`, name));
+    }
+    partBounds.get(name).union(geometry.boundingBox);
   }
   const box = new THREE.Box3().setFromObject(pieces);
   const center = box.getCenter(new THREE.Vector3());
@@ -303,7 +310,7 @@ async function load(info, state) {
   beds.position.copy(pieces.position);
   const boat = info.assembly && info.project === 'sea-beastie';
   if (info.assembly) for (const mesh of pieces.children) {
-    const bounds = mesh.geometry.boundingBox;
+    const bounds = partBounds.get(mesh.name);
     const offset = bounds.getCenter(new THREE.Vector3()).sub(center);
     if (boat) {
       offset.multiplyScalar(.35);
@@ -311,6 +318,10 @@ async function load(info, state) {
       if (mesh.name.startsWith('04')) offset.y = -24;
       if (mesh.name.startsWith('02')) offset.y = -16;
       if (mesh.name.startsWith('03')) offset.z += mesh.name.endsWith('(2)') ? 24 : -24;
+    } else if (info.project === 'blissful') {
+      // The roofs lift off the pins. The loose boats move out alongside the hull.
+      const roof = mesh.name === 'Flybridge' || mesh.name === 'Terrace';
+      offset.set(0, roof ? 47 : 0, mesh.name === 'Tender' ? 22 : mesh.name === 'Kayak' ? 13 : 0);
     } else if (info.project === 'snowflakes') {
       offset.set(0, mesh.name.endsWith('-Hanger') ? 33 : -33, 0);
     } else {
@@ -328,6 +339,7 @@ async function load(info, state) {
   refresh();
   if (!preserve) {
     if (info.assembly && info.project === 'snowflakes') view(.46, .24, 1);
+    else if (info.assembly && info.project === 'blissful') view(...bowAngle);
     else if (boat) view(-.42, .28, 1);
     else view(0, info.assembly ? -.35 : 0, 1);
   }
@@ -361,6 +373,8 @@ async function poll() {
   if (!published) setTimeout(poll, 1600);
 }
 
+const bowAngle = [-.89, .705, 1];
+
 function start() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -369,9 +383,10 @@ function start() {
   controls.addEventListener('change', draw);
   renderer.setAnimationLoop(() => controls.update());
   new ResizeObserver(resize).observe(canvas.parentElement);
-  $('front').onclick = () => view(0, 0, 1);
-  $('angle').onclick = () => view(.45, -.8, 1);
-  $('back').onclick = () => view(0, 0, -1);
+  const houseboat = () => current?.assembly && current.project === 'blissful';
+  $('front').onclick = () => houseboat() ? view(-1, 0, 0) : view(0, 0, 1);
+  $('angle').onclick = () => houseboat() ? view(...bowAngle) : view(.45, -.8, 1);
+  $('back').onclick = () => houseboat() ? view(1, 0, 0) : view(0, 0, -1);
   $('fit').onclick = fit;
   $('plus').onclick = () => zoom(1.2);
   $('minus').onclick = () => zoom(1 / 1.2);
