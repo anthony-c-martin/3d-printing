@@ -27,7 +27,7 @@ export function viewerModel(path: string, assembly: boolean) {
     const box = bounds.get(part.name)!;
     offsets[part.name] ??= config.explode?.(part, box, center) ?? box.getCenter(new Vector3()).sub(center).toArray();
   }
-  return { parts, beds, offsets };
+  return { parts, beds, offsets, joints: config.motion?.joints };
 }
 
 export function viewerParts(path: string, assembly: boolean, config = projectConfig(basename(path, ".3mf"))) {

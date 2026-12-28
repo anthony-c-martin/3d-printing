@@ -5,11 +5,12 @@
     "rootDir": ".",
     "outDir": "dist",
     "types": ["node"],
+    "paths": { "workbench/physics": ["./src/physics.ts"] },
     "erasableSyntaxOnly": true,
     "rewriteRelativeImportExtensions": true,
     "strict": true,
     "skipLibCheck": true,
     "noEmitOnError": true
   },
-  "include": ["src/**/*.ts", "projects/**/*.ts"]
+  "include": ["src/**/*.ts", "projects/**/*.ts", ".github/extensions/print-workbench/*.ts"]
 }

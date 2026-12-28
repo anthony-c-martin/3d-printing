@@ -3,6 +3,7 @@ import { createRequire } from "node:module";
 import { extname, resolve } from "node:path";
 import type { Box3, Vector3 } from "three";
 import type { Part } from "./mesh.ts";
+import type { JointSpec } from "./physics.ts";
 
 type Direction = [number, number, number];
 export type ProjectConfig = {
@@ -12,6 +13,8 @@ export type ProjectConfig = {
   explode?: (part: Part, bounds: Box3, center: Vector3) => Direction;
   plateLabel?: (label: string) => string;
   partLabel?: (name: string, color: string) => string;
+  /** Adds a Motion view that simulates these joints between assembled parts. */
+  motion?: { joints: JointSpec[] };
 };
 
 const projectName = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

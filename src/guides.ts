@@ -15,15 +15,30 @@ for (const { name, folder, output, steps, archivePath: path, config: project } o
   if (steps.length) execFileSync(process.execPath, ["src/project.ts", "rebuild", name], { stdio: "inherit" });
   if (!isFile(`${folder}/guide.html`)) continue;
   const { settings, config } = archive(path);
-  if (!config) throw new Error(`Missing Bambu settings for ${name}`);
   const meshes = readParts(path);
-  const profile = `Saved profile: ${settings.printer_settings_id}, ${settings.print_settings_id}, ` +
-    `${settings.sparse_infill_density} sparse infill, ${settings.filament_settings_id[0]}.`;
   mkdirSync(`${output}/previews`, { recursive: true });
 
   // Imported AMS projects can have several color volumes per physical piece.
   // A saved single-plate slice includes flushing and changes that geometry alone misses.
   const report = `${folder}/slicing.json`;
+  if (!config) {
+    if (isFile(report)) throw new Error(`Saved slice requires Bambu settings for ${name}`);
+    const preset = JSON.parse(readFileSync("src/p2s-profile.json", "utf8"));
+    const estimates = meshes.map(mesh => estimatePart(mesh, preset, 1));
+    const layers = Math.max(...estimates.map(part => part.layers));
+    const time = duration(estimates.reduce((sum, part) => sum + part.seconds, 360 + layers * 1.5));
+    const filament = `${estimates.reduce((sum, part) => sum + part.grams, 0).toFixed(1)} g`;
+    const preview = "previews/plate_1.png";
+    await shareImage(`${output}/${preview}`, meshes, [0, 0, 1]);
+    const profile = `Estimate uses ${preset.printer_settings_id}, ${preset.print_settings_id}, ` +
+      `${preset.sparse_infill_density} sparse infill and ${preset.filament_settings_id[0]}.`;
+    const plates = [{ id: 1, color: "Choose your filament", parts: meshes.map(mesh => mesh.name).join(", "),
+      time, filament, preview }];
+    writeFileSync(`${output}/print.json`, JSON.stringify({ geometryOnly: true, profile, time, filament, plates }, null, 2) + "\n");
+    continue;
+  }
+  const profile = `Saved profile: ${settings.printer_settings_id}, ${settings.print_settings_id}, ` +
+    `${settings.sparse_infill_density} sparse infill, ${settings.filament_settings_id[0]}.`;
   if (isFile(report)) {
     const slice = JSON.parse(readFileSync(report, "utf8"))[`${name}.3mf`];
     if (slice?.sha256 !== createHash("sha256").update(readFileSync(path)).digest("hex") || config.plate.length !== 1)

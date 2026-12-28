@@ -1,0 +1,50 @@
+<p>Mr. Buvis has a broad tree-frog face and curved, blunt claws on his front toes.
+  The claws are decorative. Instead of back
+  legs, he has a rounded ghost tail that tapers into a lifted wisp.
+  Six overlapping segments swing from side to side.
+  He stands directly on his belly and toe pads, with no branch or stand.
+  He stands <strong>65 mm tall</strong>. The captive
+  joints print already linked: <strong>no assembly, glue or loose pins</strong>.</p>
+<p>His mud minion, the Assistant Night Manager, prints beside him as a separate
+  30 mm-tall, pill-shaped figure with one acorn-cap eye. It uses the same filament
+  as the frog.</p>
+<p><a href="mr-buvis-print.3mf" download>Single-filament Bambu Studio project</a> ·
+  <a href="mr-buvis.step" download>Print-in-place STEP model</a></p>
+
+<h3>Printing</h3>
+<p>Import the 3MF and keep the frog and all its linked parts in their saved
+  positions. Do not split the frog into objects or scale it down. You can
+  remove the separate minion if you only want the frog. Start with PLA,
+  a 0.4 mm nozzle and 0.20 mm layers. Try pale mint or translucent aqua.</p>
+<p>Open the print file as a Bambu Studio project to use the saved layout and
+  settings. Both figures use filament slot 1. The recessed pupils use shadow
+  for contrast; no AMS, filament change, or inserts are needed.</p>
+<p>Bambu Studio flagged floating regions on Mr. Buvis in a support-free slice.
+  Inspect the layer preview before printing. Keep supports and brim out of the hinges.
+  Check the raised wisp along with
+  the chin and front legs in your slicer. If those areas need support, paint it
+  there rather than enabling it around the tail joints. Check that
+  each axle is separated from its surrounding ring on the first layer and that
+  the short bridge spans the ring without filling the gap beneath it.
+  The design leaves a nominal 0.45 mm around each axle, 0.60 mm under the
+  bridge and 0.50 mm between the rounded cap shoulder and the next shell.</p>
+
+<p>Let the plate cool completely. Hold neighboring links close to the joint
+  and gently wiggle them side to side. Do not twist the tail upward or force
+  a stuck joint.</p>
+
+<h3>Trying the tail in the Motion view</h3>
+<p>Open <strong>Motion</strong> in the workbench. In <strong>Gravity</strong>,
+  drag Mr. Buvis upward to lift him and watch the tail hang, or drag a tail
+  link to swing it. In <strong>Pose</strong>, drag a link to turn its hinge.
+  It stops at the 24-degree limit or just before a collision. Red
+  highlighting marks interference in the exported meshes. Select
+  <strong>Reset</strong> to return to the print pose.</p>
+
+<h3>Checking tail movement from source</h3>
+<p>After rebuilding the 3MF, run
+  <code>node --test --test-name-pattern "tail swings|motion check|at rest|posing stops" projects/mr-buvis/model.test.ts</code>
+  from the repository root. Rapier, the same engine as the Motion view, drives the six hinges from their printed
+  pose, checks roughly 24 degrees of travel in each direction per hinge, and
+  swings the whole tail both ways. It checks the exported meshes for interference,
+  not how well a particular printer holds the clearances.</p>

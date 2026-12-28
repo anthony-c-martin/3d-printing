@@ -7,7 +7,7 @@ export function tessellate(name: string, shape: Shape3D, relativeTolerance = .00
   // OpenCascade emits independent vertices per face. Weld them for watertight 3MFs.
   const ids = new Map<string, number>();
   const vertices: number[] = [];
-  const triangles = raw.triangles.map(i => {
+  const welded = raw.triangles.map(i => {
     const xyz = raw.vertices.slice(i * 3, i * 3 + 3).map(v => Math.round(v * 1e6) / 1e6);
     const key = xyz.join(",");
     if (!ids.has(key)) {
@@ -16,6 +16,12 @@ export function tessellate(name: string, shape: Shape3D, relativeTolerance = .00
     }
     return ids.get(key)!;
   });
+  const triangles: number[] = [];
+  for (let i = 0; i < welded.length; i += 3) {
+    const [a, b, c] = welded.slice(i, i + 3);
+    // At a surface pole OpenCascade can emit two vertices at the same point.
+    if (a !== b && b !== c && c !== a) triangles.push(a, b, c);
+  }
   const mesh = { name, vertices, triangles };
   const expected = measureVolume(shape);
   const actual = volume(mesh);

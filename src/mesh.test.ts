@@ -1,5 +1,7 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
+import { BufferGeometry, Float32BufferAttribute } from "three";
+import { featureEdges } from "../.github/extensions/print-workbench/edges.ts";
 import { volume } from "./mesh.ts";
 import { checkPlacement, plateCenter } from "./package.ts";
 import { estimatePart } from "./plate.ts";
@@ -8,6 +10,18 @@ const tetra = {
   name: "tetra", vertices: [0,0,0, 1,0,0, 0,1,0, 0,0,1],
   triangles: [0,2,1, 0,1,3, 0,3,2, 1,2,3],
 };
+
+test("viewer omits an isolated pole sliver but keeps a small triangular detail", () => {
+  const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute([
+    0, 0, 0, .25, .0015, 0, .5, 0, 0,
+    1, 0, 0, 1.25, .1, 0, 1.5, 0, 0,
+  ], 3));
+  const edges = featureEdges(geometry);
+  const positions = edges.getAttribute("position");
+  const drawn = Array.from(edges.index!.array, i => positions.getX(i));
+  assert.equal(drawn.length, 6);
+  assert.ok(drawn.every(x => x >= 1));
+});
 
 test("reject an open shell or a reversed face even when volume stays positive", () => {
   assert.equal(volume(tetra), 1 / 6);

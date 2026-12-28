@@ -1,6 +1,6 @@
 import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { catalog, scripts } from '../.github/extensions/print-workbench/server.mjs';
+import { catalog, scripts } from '../dist/.github/extensions/print-workbench/server.js';
 import { viewerModel } from './viewer.ts';
 import { shareImage } from './share.ts';
 import { Box3, Vector3 } from 'three';
@@ -14,6 +14,7 @@ const html = await readFile('.github/extensions/print-workbench/viewer.html', 'u
 await copyFile('dist/viewer.css', join(site, 'viewer.css'));
 for (const [route, path] of scripts) await copyFile(path, join(site, route));
 await copyFile('node_modules/three/LICENSE', join(site, 'three-license.txt'));
+await copyFile('node_modules/@dimforge/rapier3d-compat/LICENSE', join(site, 'rapier-license.txt'));
 
 const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const guides = new Map();
@@ -58,7 +59,8 @@ async function buildGuide(project, folder, print) {
   for (const file of assets) {
     const archive = /^[\w-]+\.3mf$/.test(file);
     if (!archive && !/^(previews\/)?[\w-]+\.(png|pdf|step)$/.test(file)) throw new Error(`Invalid guide asset: ${file}`);
-    await copyFile(join(archive ? folder : generated, file), join(output, file));
+    const source = join(folder, file);
+    await copyFile(archive && isFile(source) ? source : join(generated, file), join(output, file));
   }
   const cards = print.plates.map(plate => `
     <div class="plate">
@@ -75,7 +77,8 @@ async function buildGuide(project, folder, print) {
     <details>
       <summary>Print plates (${print.plates.length}) · Est. ${escape(print.time)} · ${escape(print.filament)}</summary>
       <p>${estimate} Previews show the layout only. Slice before printing to check supports and actual usage.</p>
-      <p>Open the 3MF as a project in Bambu Studio. ${escape(print.profile)}</p>
+      <p>${print.geometryOnly ? 'Import the 3MF as geometry and select your printer and filament.'
+        : 'Open the 3MF as a project in Bambu Studio.'} ${escape(print.profile)}</p>
       ${cards}
       <p>Estimates include all saved parts. Totals use unrounded values.</p>
     </details>${content}</template>`;
@@ -84,9 +87,9 @@ async function buildGuide(project, folder, print) {
 const models = [];
 for (const { path, version, ...model } of (await catalog(projects)).values()) {
   const { project, assembly } = model;
-  const slug = `${project}-${assembly ? 'assembly' : 'plates'}`;
+  const slug = `${project}-${model.view.toLowerCase()}`;
   const folder = join('projects', project);
-  const data = viewerModel(path, assembly);
+  const data = model.motion ? { parts: [] } : viewerModel(path, assembly);
   if (!projectPages.has(project)) {
     let print;
     if (isFile(join(folder, 'guide.html'))) {
@@ -95,9 +98,11 @@ for (const { path, version, ...model } of (await catalog(projects)).values()) {
     }
     projectPages.set(project, await shareMetadata(model, data.parts, print));
   }
-  await writeFile(join(site, `${slug}.json`), JSON.stringify(data));
+  // Motion simulates the assembly, so it reuses that view's model data.
+  const source = model.motion ? `${project}-assembly` : slug;
+  if (!model.motion) await writeFile(join(site, `${slug}.json`), JSON.stringify(data));
   if (!assembly) await copyFile(path, join(site, `${project}.3mf`));
-  models.push({ ...model, slug, guide: guides.has(project) });
+  models.push({ ...model, slug, source, guide: guides.has(project) });
 }
 if (!models.length) throw new Error('No published projects found');
 const workbench = await readFile('src/workbench.html', 'utf8');

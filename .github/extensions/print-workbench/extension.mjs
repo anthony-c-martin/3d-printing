@@ -1,6 +1,5 @@
 import { CanvasError, createCanvas, joinSession } from '@github/copilot-sdk/extension';
 import declaration from './extension.json' with { type: 'json' };
-import { startViewer } from './server.mjs';
 
 const panels = new Map();
 const [canvas] = declaration.canvases;
@@ -20,6 +19,7 @@ await joinSession({
     async open({ instanceId }) {
       if (!panels.has(instanceId)) {
         try {
+          const { startViewer } = await import('../../../dist/.github/extensions/print-workbench/server.js');
           panels.set(instanceId, await startViewer());
         } catch (error) {
           throw new CanvasError('viewer_start', error.message);

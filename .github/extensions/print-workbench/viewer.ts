@@ -1,5 +1,17 @@
 import * as THREE from 'three';
-import { TrackballControls } from './controls.js';
+import { TrackballControls } from 'three/addons/controls/TrackballControls.js';
+import { startMotion } from './motion.ts';
+import { featureEdges } from './edges.ts';
+import type { Model, ViewerState } from './server.ts';
+import type { viewerModel } from '../../../src/viewer.ts';
+
+type ModelData = ReturnType<typeof viewerModel>;
+type Elements = {
+  model: HTMLSelectElement; part: HTMLSelectElement; explode: HTMLInputElement;
+  hide: HTMLButtonElement; isolate: HTMLButtonElement; all: HTMLButtonElement;
+  index: HTMLAnchorElement; guide: HTMLAnchorElement; download: HTMLAnchorElement;
+  workbench: HTMLTemplateElement;
+} & Record<`guide-${string}`, HTMLTemplateElement>;
 
 const published = document.documentElement.hasAttribute('data-published');
 const site = new URL('.', import.meta.url);
@@ -10,13 +22,18 @@ if (published) {
 }
 // Keep the Pages catalog and model schema on the same cache key as this module.
 const revision = new URL(import.meta.url).search;
-const $ = id => document.getElementById(id);
-const canvas = document.querySelector('canvas');
+function $<K extends keyof Elements>(id: K): Elements[K];
+function $(id: string): HTMLElement;
+function $(id: string) { return document.getElementById(id)!; }
+const canvas = document.querySelector('canvas')!;
 const model = $('model'), part = $('part'), explode = $('explode');
 const scene = new THREE.Scene();
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .01, 10000);
-const pieces = new THREE.Group();
-const beds = new THREE.Group();
+class MeshGroup<T extends THREE.Mesh> extends THREE.Group {
+  declare children: T[];
+}
+const pieces = new MeshGroup<THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>>();
+const beds = new MeshGroup<ReturnType<typeof buildPlate>>();
 const edges = new THREE.LineBasicMaterial({ color: 0x101420, transparent: true, opacity: .42, depthWrite: false });
 const key = new THREE.DirectionalLight(0xffffff, 2.65);
 const fill = new THREE.DirectionalLight(0xffffff, .85);
@@ -25,17 +42,19 @@ fill.position.set(1, -.45, .8);
 camera.add(key, key.target, fill, fill.target);
 scene.add(pieces, beds, camera, new THREE.AmbientLight(0xffffff, .86));
 // A printed part can span several filament meshes with the same name.
-const partBounds = new Map();
-const hidden = new Set();
-let renderer, controls, current, span, version, request = 0;
+const partBounds = new Map<string, THREE.Box3>();
+const hidden = new Set<string>();
+let renderer: THREE.WebGLRenderer, controls: TrackballControls, current: Model, span: number, version: string;
+let motion: Awaited<ReturnType<typeof startMotion>> | undefined, request = 0;
 const frame = new THREE.Vector3(1, 1, 1);
 
-function error(e) {
+function error(e: unknown) {
+  $('status').hidden = false;
   $('status').classList.add('error');
-  $('status').textContent = e.message;
+  $('status').textContent = e instanceof Error ? e.message : String(e);
 }
 
-async function api(path, options) {
+async function api<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(path, options);
   if (!response.ok) throw new Error(await response.text());
   return response.json();
@@ -45,10 +64,10 @@ function draw() {
   renderer.render(scene, camera);
 }
 
-function buildPlate([x, y], index) {
+function buildPlate([x, y]: number[], index: number) {
   const surface = document.createElement('canvas');
   surface.width = surface.height = 1024;
-  const ctx = surface.getContext('2d');
+  const ctx = surface.getContext('2d')!;
   ctx.scale(4, 4);
   ctx.fillStyle = '#292b30';
   ctx.fillRect(0, 0, 256, 256);
@@ -77,7 +96,7 @@ function buildPlate([x, y], index) {
 }
 
 function resize() {
-  const { clientWidth: w, clientHeight: h } = canvas.parentElement;
+  const { clientWidth: w, clientHeight: h } = canvas.parentElement!;
   if (!w || !h) return;
   renderer.setSize(w, h);
   controls.handleResize();
@@ -88,7 +107,7 @@ function resize() {
 }
 
 function fit() {
-  const visible = pieces.children.filter(mesh => mesh.visible);
+  const visible: THREE.Mesh[] = pieces.children.filter(mesh => mesh.visible);
   if (!visible.length) return;
   pieces.updateMatrixWorld();
   beds.updateMatrixWorld();
@@ -98,7 +117,7 @@ function fit() {
   const rotation = new THREE.Matrix4().makeRotationFromQuaternion(inverse);
   for (const mesh of visible) {
     const transform = rotation.clone().multiply(mesh.matrixWorld);
-    bounds.union(mesh.geometry.boundingBox.clone().applyMatrix4(transform));
+    bounds.union(mesh.geometry.boundingBox!.clone().applyMatrix4(transform));
   }
   bounds.getSize(frame);
   bounds.getCenter(controls.target).applyQuaternion(camera.quaternion);
@@ -108,14 +127,14 @@ function fit() {
   resize();
 }
 
-function view(x, y, z) {
+function view(x: number, y: number, z: number) {
   camera.up.set(0, 1, 0);
   camera.position.set(x, y, z);
   camera.lookAt(0, 0, 0);
   fit();
 }
 
-function zoom(factor) {
+function zoom(factor: number) {
   camera.zoom *= factor;
   camera.updateProjectionMatrix();
   draw();
@@ -131,16 +150,18 @@ function refresh() {
     if (active) selected = mesh;
     mesh.visible = !hidden.has(mesh.name);
     if (mesh.visible && beds.children.length) beds.children[mesh.userData.plate - 1].visible = true;
-    mesh.material.emissive.setScalar(active ? .13 : 0);
-    if (current.assembly) mesh.position.copy(mesh.userData.offset).multiplyScalar(amount / 100);
+    if (!mesh.userData.clash) mesh.material.emissive.setScalar(active ? .13 : 0);
+    if (current.assembly && !current.motion) mesh.position.copy(mesh.userData.offset).multiplyScalar(amount / 100);
   }
   $('hide').disabled = $('isolate').disabled = !selected;
   $('hide').textContent = hidden.has(part.value) ? 'Show' : 'Hide';
   $('all').disabled = !hidden.size;
   const count = partBounds.size;
-  const detail = selected ? ` · ${selected.name} · Plate ${selected.userData.plate} · ${dimensions(partBounds.get(selected.name))}` : '';
-  $('status').classList.remove('error');
-  $('status').textContent = `${count - hidden.size} of ${count} visible${detail}`;
+  const detail = selected ? ` · ${selected.name} · Plate ${selected.userData.plate} · ${dimensions(partBounds.get(selected.name)!)}` : '';
+  if (!current.motion) {
+    $('status').classList.remove('error');
+    $('status').textContent = `${count - hidden.size} of ${count} visible${detail}`;
+  }
   draw();
   if (published) return;
   api('/state', {
@@ -149,12 +170,12 @@ function refresh() {
   }).catch(error);
 }
 
-const dimensions = box => box.getSize(new THREE.Vector3()).toArray().map(n => n.toFixed(1)).join(' × ') + ' mm';
+const dimensions = (box: THREE.Box3) => box.getSize(new THREE.Vector3()).toArray().map(n => n.toFixed(1)).join(' × ') + ' mm';
 
 const narrow = matchMedia('(width < 48rem)');
 function updatePanelFocus() {
   const overlay = narrow.matches && !$('panel').hidden;
-  for (const element of document.querySelectorAll('header, main, footer')) element.inert = overlay;
+  for (const element of document.querySelectorAll<HTMLElement>('header, main, footer')) element.inert = overlay;
   if (overlay) $('close').focus();
 }
 
@@ -162,11 +183,11 @@ function panelName() {
   return location.hash.slice(1).split('/').at(-1);
 }
 
-function projectUrl(info, panel) {
+function projectUrl(info: Model, panel?: string) {
   const url = new URL(`${info.project}/`, site);
   url.search = location.search;
   url.searchParams.delete('view');
-  const sections = info.assembly ? [] : ['plates'];
+  const sections = info.motion ? ['motion'] : info.assembly ? [] : ['plates'];
   if (panel === 'projects' || (panel === 'guide' && info.guide)) sections.push(panel);
   url.hash = sections.join('/');
   return url;
@@ -175,12 +196,12 @@ function projectUrl(info, panel) {
 function showPanel() {
   const index = panelName() === 'projects';
   const guide = panelName() === 'guide' && current.guide;
-  $('index').href = projectUrl(current, 'projects');
-  $('guide').href = projectUrl(current, 'guide');
+  $('index').href = projectUrl(current, 'projects').href;
+  $('guide').href = projectUrl(current, 'guide').href;
   const returnTo = $('index').hasAttribute('aria-current') ? $('index') : $('guide');
   const hadFocus = $('panel').contains(document.activeElement);
   $('panel').hidden = !index && !guide;
-  for (const [id, active] of [['index', index], ['guide', guide]]) {
+  for (const [id, active] of [['index', index], ['guide', guide]] as const) {
     if (active) $(id).setAttribute('aria-current', 'true');
     else $(id).removeAttribute('aria-current');
   }
@@ -196,7 +217,7 @@ function showPanel() {
     for (const [info] of projects.values()) {
       const link = document.createElement('a');
       link.textContent = info.displayName;
-      link.href = projectUrl(info, 'guide');
+      link.href = projectUrl(info, 'guide').href;
       $('projects').append(link);
     }
     const repo = document.createElement('a');
@@ -211,9 +232,9 @@ function showPanel() {
   $('panel').scrollTop = 0;
 }
 
-let projects = new Map();
+let projects = new Map<string, Model[]>();
 
-function navigate(info) {
+function navigate(info: Model) {
   if (published) {
     const url = projectUrl(info, panelName());
     if (url.href !== location.href) history.pushState(null, '', url);
@@ -221,19 +242,20 @@ function navigate(info) {
   selectView(info).catch(error);
 }
 
-async function followLocation(models) {
+async function followLocation(models: Model[]) {
   const slug = new URLSearchParams(location.search).get('view');
   const project = location.pathname.slice(site.pathname.length).split('/')[0];
-  const options = projects.get(project) ?? projects.values().next().value;
-  const plates = location.hash.split('/')[0] === '#plates';
-  const info = models.find(m => m.slug === slug) ?? options.find(m => m.assembly === !plates) ?? options[0];
+  const options = projects.get(project) ?? projects.values().next().value!;
+  const section = location.hash.slice(1).split('/')[0];
+  const wanted = section === 'plates' ? 'Plates' : section === 'motion' ? 'Motion' : 'Assembly';
+  const info = models.find(m => m.slug === slug) ?? options.find(m => m.view === wanted) ?? options[0];
   history.replaceState(null, '', projectUrl(info, panelName()));
   return selectView(info);
 }
 
-function selectView(info, state) {
+async function selectView(info: Model, state?: ViewerState) {
   model.value = info.project;
-  const options = projects.get(info.project);
+  const options = projects.get(info.project)!;
   if ($('views').dataset.project !== info.project) {
     $('views').dataset.project = info.project;
     $('views').replaceChildren(...options.map(item => {
@@ -254,12 +276,15 @@ function selectView(info, state) {
   return load(info, state);
 }
 
-async function load(info, state) {
+async function load(info: Model, state?: ViewerState) {
   const ticket = ++request;
   const preserve = current?.id === info.id;
+  $('status').hidden = false;
   $('status').textContent = 'Loading model…';
-  const { parts, beds: centers, offsets } = await api(published ? `./${info.slug}.json${revision}` : `/model?id=${encodeURIComponent(info.id)}`);
+  const { parts, beds: centers, offsets, joints } = await api<ModelData>(published ? `./${info.source ?? info.slug}.json${revision}` : `/model?id=${encodeURIComponent(info.id)}`);
   if (ticket !== request) return;
+  motion?.dispose();
+  motion = undefined;
   if (published) {
     $('guide').hidden = !info.guide;
     $('download').href = `./${info.project}.3mf`;
@@ -267,14 +292,16 @@ async function load(info, state) {
     document.title = `${info.id} | Print Workbench`;
   }
   const selected = preserve ? part.value : state?.selected;
-  $('explode-controls').hidden = !info.assembly;
+  $('view-controls').hidden = !info.assembly;
+  $('explode-controls').hidden = !!info.motion;
+  $('motion-controls').hidden = !info.motion;
   if (!preserve) {
     hidden.clear();
     for (const name of state?.hidden ?? []) hidden.add(name);
-    explode.value = info.assembly ? state?.explode ?? 0 : 0;
+    explode.value = String(info.assembly && !info.motion ? state?.explode ?? 0 : 0);
   }
   for (const child of [...pieces.children, ...beds.children]) {
-    for (const line of child.children) line.geometry.dispose();
+    for (const line of child.children) if (line instanceof THREE.LineSegments) line.geometry.dispose();
     child.geometry.dispose();
     child.material.map?.dispose();
     child.material.dispose();
@@ -294,34 +321,47 @@ async function load(info, state) {
       color, flatShading: true, roughness: .72,
       polygonOffset: true, polygonOffsetFactor: .5, polygonOffsetUnits: 1,
     }));
-    mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), edges));
+    mesh.add(new THREE.LineSegments(featureEdges(geometry), edges));
     mesh.name = name;
     mesh.userData.plate = plate;
-    if (info.assembly) mesh.userData.offset = new THREE.Vector3().fromArray(offsets[name]);
+    if (info.assembly) mesh.userData.offset = new THREE.Vector3().fromArray(offsets![name]);
     pieces.add(mesh);
     if (!partBounds.has(name)) {
       partBounds.set(name, new THREE.Box3());
       part.add(new Option(`${plate} · ${name.replaceAll('_', ' ')}`, name));
     }
-    partBounds.get(name).union(geometry.boundingBox);
+    partBounds.get(name)!.union(geometry.boundingBox!);
   }
   const box = new THREE.Box3().setFromObject(pieces);
   const center = box.getCenter(new THREE.Vector3());
   pieces.position.copy(center).negate();
   beds.position.copy(pieces.position);
   for (const name of hidden) if (!pieces.getObjectByName(name)) hidden.delete(name);
-  $('size').textContent = `${info.assembly ? 'Assembly' : 'Layout'} · ${dimensions(box)}`;
+  $('size').textContent = `${info.motion ? 'Motion' : info.assembly ? 'Assembly' : 'Layout'} · ${dimensions(box)}`;
   span = Math.max(...box.getSize(new THREE.Vector3()).toArray()) * .59;
   if (selected && pieces.getObjectByName(selected)) part.value = selected;
   current = info;
   if (published && !preserve) showPanel();
   refresh();
   if (!preserve) view(...(info.cameras?.initial ?? [0, info.assembly ? -.35 : 0, 1]));
+  if (info.motion) await simulate(parts, joints, ticket);
+}
+
+async function simulate(parts: ModelData['parts'], joints: ModelData['joints'], ticket: number) {
+  if (!joints?.length) throw new Error('Motion requires assembled joints.');
+  $('status').textContent = 'Preparing physics…';
+  const started = await startMotion({
+    parts, joints, pieces, camera, canvas, controls, draw, selected: () => part.value,
+  });
+  if (ticket !== request) return started.dispose();
+  $('status').hidden = true;
+  motion = started;
+  for (const id of ['gravity', 'pose']) $(id).setAttribute('aria-pressed', String(motion.mode === id));
 }
 
 async function poll() {
   try {
-    const { models, state } = await api(published ? `./catalog.json${revision}` : '/catalog');
+    const { models, state } = await api<{ models: Model[]; state?: ViewerState }>(published ? `./catalog.json${revision}` : '/catalog');
     if (!models.length) throw new Error('No project 3MFs found.');
     if (published) {
       window.addEventListener('popstate', () => followLocation(models).catch(error));
@@ -338,9 +378,9 @@ async function poll() {
       delete $('views').dataset.project;
       model.replaceChildren(...Array.from(projects.values(), ([m]) => new Option(m.displayName, m.project)));
       const info = models.find(m => m.id === id) ?? models[0];
-      model.onchange = () => navigate(projects.get(model.value)[0]);
+      model.onchange = () => navigate(projects.get(model.value)![0]);
       if (published) await followLocation(models);
-      else await selectView(info, !current && state?.model === info.id ? state : null);
+      else await selectView(info, !current && state?.model === info.id ? state : undefined);
       version = signature;
     }
   } catch (e) { error(e); }
@@ -353,8 +393,11 @@ function start() {
   controls = new TrackballControls(camera, canvas);
   controls.staticMoving = true;
   controls.addEventListener('change', draw);
-  renderer.setAnimationLoop(() => controls.update());
-  new ResizeObserver(resize).observe(canvas.parentElement);
+  renderer.setAnimationLoop(now => {
+    controls.update();
+    motion?.frame(now);
+  });
+  new ResizeObserver(resize).observe(canvas.parentElement!);
   $('front').onclick = () => view(...(current?.cameras?.front ?? [0, 0, 1]));
   $('angle').onclick = () => view(...(current?.cameras?.angle ?? [.45, -.8, 1]));
   $('back').onclick = () => view(...(current?.cameras?.back ?? [0, 0, -1]));
@@ -374,7 +417,14 @@ function start() {
   $('all').onclick = () => { hidden.clear(); refresh(); fit(); };
   part.onchange = refresh;
   explode.oninput = () => { refresh(); fit(); };
-  let down;
+  for (const id of ['gravity', 'pose'] as const) {
+    $(id).onclick = () => {
+      motion?.setMode(id);
+      for (const other of ['gravity', 'pose']) $(other).setAttribute('aria-pressed', String(other === id));
+    };
+  }
+  $('reset').onclick = () => motion?.reset();
+  let down: [number, number] | undefined;
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
   canvas.addEventListener('click', e => {
     if (!current || !down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
