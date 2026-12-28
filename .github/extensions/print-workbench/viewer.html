@@ -118,13 +118,7 @@ html[data-theme="dark"] {
       <label for="explode">Explode</label><input class="h-8 min-w-0 flex-1 cursor-pointer accent-(--cp-accent)" id="explode" type="range" min="0" max="100" value="0">
       <output class="w-10 text-right text-xs tabular-nums" for="explode" id="amount">0%</output>
     </div>
-    <div id="motion-controls" class="flex flex-1 items-center gap-2" hidden>
-      <nav class="segmented" aria-label="Motion mode">
-        <button id="gravity" aria-pressed="true" title="Parts fall onto the bed; drag one to pick it up">Gravity</button>
-        <button id="pose" aria-pressed="false" title="Drag a part to turn its hinge; stops at limits and collisions">Pose</button>
-      </nav>
-      <button id="reset" title="Return every part to the assembled pose">Reset</button>
-    </div>
+    <button id="reset" title="Return every part to the assembled pose" hidden>Reset</button>
   </div>
   <div class="flex min-w-0 items-center gap-1.5 peer-[[hidden]]:col-span-full">
     <select class="min-w-0 flex-1" id="part" aria-label="Selected part"></select>

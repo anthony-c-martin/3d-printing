@@ -32,7 +32,7 @@ Create a kebab-case folder under `projects/`. No central registration is needed.
 
 - Provide `source/generate.ts` and/or `source/package.ts` to build `output/<name>/<name>.3mf`, or include an imported `<name>.3mf` in the project folder.
 - Add `guide.html` for instructions and `*.test.ts` for project-specific checks.
-- Optionally default-export a `ProjectConfig` from `project.ts` (see [the contract](src/projects.ts)). Supply `assemble` to enable Assembly, `explode` for part offsets, `cameras` for view and preview directions, and `plateLabel` or `partLabel` for guide labels. Set `groupByName` for multi-material meshes that form a single selectable part. Set `motion: { joints }` (with `JointSpec`s from [the physics engine](src/physics.ts)) to add a Motion view that simulates gravity and hinge posing with Rapier. Project tests can use the same `Simulation` class. Without a configuration the viewer shows Plates.
+- Optionally default-export a `ProjectConfig` from `project.ts` (see [the contract](src/projects.ts)). Supply `assemble` to enable Assembly, `explode` for part offsets, `cameras` for view and preview directions, and `plateLabel` or `partLabel` for guide labels. Set `groupByName` for multi-material meshes that form a single selectable part. Set `motion: { joints }` (with `JointSpec`s from [the physics engine](src/physics.ts)) to add a Motion view for posing hinges with Rapier. Project tests can use the same `Simulation` class. Without a configuration the viewer shows Plates.
 - Keep reusable design families in `projects/_shared/`, which is excluded from project discovery.
 
 To build the full viewer and run the tests:

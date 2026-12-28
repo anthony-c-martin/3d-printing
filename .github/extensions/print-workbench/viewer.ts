@@ -294,7 +294,7 @@ async function load(info: Model, state?: ViewerState) {
   const selected = preserve ? part.value : state?.selected;
   $('view-controls').hidden = !info.assembly;
   $('explode-controls').hidden = !!info.motion;
-  $('motion-controls').hidden = !info.motion;
+  $('reset').hidden = !info.motion;
   if (!preserve) {
     hidden.clear();
     for (const name of state?.hidden ?? []) hidden.add(name);
@@ -356,7 +356,6 @@ async function simulate(parts: ModelData['parts'], joints: ModelData['joints'], 
   if (ticket !== request) return started.dispose();
   $('status').hidden = true;
   motion = started;
-  for (const id of ['gravity', 'pose']) $(id).setAttribute('aria-pressed', String(motion.mode === id));
 }
 
 async function poll() {
@@ -393,9 +392,9 @@ function start() {
   controls = new TrackballControls(camera, canvas);
   controls.staticMoving = true;
   controls.addEventListener('change', draw);
-  renderer.setAnimationLoop(now => {
+  renderer.setAnimationLoop(() => {
     controls.update();
-    motion?.frame(now);
+    motion?.frame();
   });
   new ResizeObserver(resize).observe(canvas.parentElement!);
   $('front').onclick = () => view(...(current?.cameras?.front ?? [0, 0, 1]));
@@ -417,12 +416,6 @@ function start() {
   $('all').onclick = () => { hidden.clear(); refresh(); fit(); };
   part.onchange = refresh;
   explode.oninput = () => { refresh(); fit(); };
-  for (const id of ['gravity', 'pose'] as const) {
-    $(id).onclick = () => {
-      motion?.setMode(id);
-      for (const other of ['gravity', 'pose']) $(other).setAttribute('aria-pressed', String(other === id));
-    };
-  }
   $('reset').onclick = () => motion?.reset();
   let down: [number, number] | undefined;
   canvas.addEventListener('pointerdown', e => { down = [e.clientX, e.clientY]; });
