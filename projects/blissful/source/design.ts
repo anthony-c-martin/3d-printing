@@ -6,7 +6,8 @@ export const plates = ["Grey", "Blue", "Neon_Orange", "Neon_Pink"].map((label, i
 export const waterline = 10.4, clearance = .22, recess = .4;
 export const transom = 200.03125, platformSeat = 4.4;
 export const pins = [[26, -18], [187, 10]];
-export const seat = 8.55, grill = 2.45;
+export const seat = 8.55, grillDeck = 2.2;
+export const ringDepth = .8, ringRelief = .6, ringSeat = 28.06 - ringDepth;
 export const heights = { Flybridge: 45.5, Terrace: 34.5 };
 export const bikeDeck = 12, dogBench = 5.73;
 
@@ -53,23 +54,22 @@ for (const side of [-1, 1]) {
 }
 
 export const rings: Piece[] = [
-  { name: "Port-Ring", slot: 3, bed: [-12, 23], mount: [69, -28.59, 19.64], yaw: 0 },
-  { name: "Starboard-Ring", slot: 3, bed: [12, 23], mount: [50, 28.59, 19.64], yaw: 180 },
+  { name: "Port-Ring", slot: 3, bed: [-12, 23], mount: [69, -ringSeat, 19.64], yaw: 0 },
+  { name: "Starboard-Ring", slot: 3, bed: [12, 23], mount: [50, ringSeat, 19.64], yaw: 180 },
 ];
 export const sign: Piece = { name: "Nameplate", slot: 3, bed: [0, 0],
   mount: [7.42 + recess, 0, heights.Flybridge + 7.24], yaw: -90, roof: "Flybridge" };
-export const furnishings: Piece[] = [
-  { name: "Grill", slot: 2, bed: [71, -12], mount: [41, 0, heights.Flybridge + grill], roof: "Flybridge" },
-  ...[[83, -8], [84, 18], [159, -5], [157, 14]].map(([x, y], i): Piece => {
-    const roof = i < 2 ? "Flybridge" : "Terrace";
-    return { name: `${roof}-Chair-${i % 2 + 1}`, slot: 4, bed: [(i - 1.5) * 20, 10],
-      mount: [x, y, heights[roof] + seat], roof };
-  }),
-];
+export const grill: Piece = { name: "Grill", slot: 2, bed: [71, -12],
+  mount: [41, 0, heights.Flybridge + grillDeck - recess], roof: "Flybridge" };
+export const chairs = [[83, -8], [84, 18], [159, -5], [157, 14]].map(([x, y], i): Piece => {
+  const roof = i < 2 ? "Flybridge" : "Terrace";
+  return { name: `${roof}-Chair-${i % 2 + 1}`, slot: 4, bed: [(i - 1.5) * 20, 10],
+    mount: [x, y, heights[roof] + seat], roof };
+});
 export const bikes: Piece = { name: "Bicycles", slot: 3, bed: [-46, 0], mount: [18.9, 0, bikeDeck - recess] };
 export const dog: Piece = { name: "Lady", slot: 3, bed: [39, 0],
   mount: [124.5, 7.5, heights.Terrace + dogBench - recess], roof: "Terrace" };
-export const pieces = [...main, ...rings, sign, ...furnishings, bikes, dog];
+export const pieces = [...main, ...rings, sign, grill, ...chairs, bikes, dog];
 
 export function pose({ mount, yaw }: Piece) {
   const matrix = new Matrix4();

@@ -4,8 +4,8 @@ import { readParts, volume, type Mesh } from "../../../src/mesh.ts";
 import { meshXml, write3mf } from "../../../src/export.ts";
 import { writeFacetedStep } from "./faceted.ts";
 import {
-  bikeDeck, bikes, clearance, dog, dogBench, furnishings, heights, pieces, pins, plates, recess,
-  platformSeat, rings, sign, transom, waterline, windows,
+  bikeDeck, bikes, chairs, clearance, dog, dogBench, grill, grillDeck, heights, pieces, pins, plates, recess,
+  platformSeat, ringDepth, ringRelief, rings, sign, transom, waterline, windows,
   type Piece,
 } from "./design.ts";
 
@@ -89,13 +89,22 @@ function separateDetail(parent: Manifold, piece: Piece, level: number, size: Vec
 }
 
 hull = separateDetail(hull, bikes, bikeDeck, [29, 27, 18]);
-shapes.set("Blissful", hull.translate(-105, 0, -waterline));
-for (const ring of rings) {
-  const outer = Solid.cylinder(.8, 5.45, 5.45, 64);
-  shapes.set(ring.name, outer.subtract(Solid.cylinder(2, 3.65, 3.65, 64).translate(0, 0, -.5)));
+function lifeRing(gap: number, depth: number) {
+  return CrossSection.circle(5.45 + gap, 64).subtract(CrossSection.circle(3.65 - gap, 64)).extrude(depth);
 }
 
+for (const ring of rings) {
+  // Replace the raised moulding with a flush backing across the rail gaps.
+  const trim = Solid.cylinder(1, 6.3, 6.3, 64).translate(0, 0, ringDepth);
+  const backing = Solid.cylinder(1.6, 6.3, 6.3, 64).translate(0, 0, ringDepth - 1.6);
+  hull = hull.subtract(upright(trim, ring)).add(upright(backing, ring))
+    .subtract(upright(lifeRing(clearance, ringDepth + .1), ring));
+  shapes.set(ring.name, lifeRing(0, ringDepth + ringRelief));
+}
+shapes.set("Blissful", hull.translate(-105, 0, -waterline));
+
 const roofs = { Flybridge: source("Flybridge", 20, 125), Terrace: source("Terrace", 35, 125) };
+roofs.Flybridge = separateDetail(roofs.Flybridge, grill, grillDeck, [20, 27, 24]);
 roofs.Terrace = separateDetail(roofs.Terrace, dog, dogBench, [13, 19, 9]);
 // Take the actual bow lettering as a stencil. Two bridges keep the centres
 // of the B attached to the surround so the entire sign is one print.
@@ -106,17 +115,22 @@ const plaque = panel(41.6, 8.4);
 shapes.set(sign.name, plaque.subtract(stencil).extrude(1));
 roofs.Flybridge = roofs.Flybridge.subtract(upright(panel(41.6, 8.4, clearance).extrude(1.2), sign));
 
-// Split above each seat pan and grill plinth, leaving the legs on their
-// original roofs. Each top prints directly on the newly exposed glue face.
-for (const { name, mount, roof } of furnishings) {
+// The thin grey pans cannot take a recess. Put the notch in the thicker
+// cushion instead, offset toward the back so the cover only fits one way.
+for (const { name, mount, roof } of chairs) {
   if (!roof) throw new Error(`Missing roof for ${name}`);
   const [x, y, z] = mount;
   const level = z - heights[roof];
-  const size: Vec3 = name === "Grill" ? [20, 27, 24] : [12, 12, 10];
-  const tool = Solid.cube(size, true).translate(x, y, level + size[2] / 2);
+  const tool = Solid.cube([12, 12, 10], true).translate(x, y, level + 5);
   const [top, rest] = roofs[roof].split(tool);
-  roofs[roof] = rest;
-  shapes.set(name, top.translate(-x, -y, -level));
+  const back = top.slice(level + 4).bounds();
+  const dx = (back.min[0] + back.max[0]) / 2 - x;
+  const dy = (back.min[1] + back.max[1]) / 2 - y;
+  const [width, depth] = roof === "Flybridge" ? [3.4, 1.6] : [1.6, 3.4];
+  const key = (gap: number, height: number) => panel(width, depth, gap).extrude(height + .1)
+    .translate(x + dx / 3, y + dy / 3, level - .1);
+  roofs[roof] = rest.add(key(0, recess));
+  shapes.set(name, top.subtract(key(clearance, recess + .2)).translate(-x, -y, -level));
 }
 shapes.set("Flybridge", roofs.Flybridge.translate(-55, 0, 0));
 shapes.set("Terrace", roofs.Terrace.translate(-139, 0, 0));

@@ -107,9 +107,7 @@ test("Blissful pieces are connected and seat without interference", async () => 
     assert.ok(moved(-.01).intersect(base).volume() > .4, `${name} lacks contact with ${parent}`);
     for (const distance of [.05, .2, .4, .6, .8, 1, 1.4, 2, 5, 10, 20, 35])
       assert.ok(moved(distance).intersect(base).volume() < .0001, `${name} binds at ${distance} mm`);
-    const roof = piece.roof === name;
-    if (!roof && !["Waterline", "Bicycles", "Lady", "Nameplate"].includes(name)) continue;
-    const gap = roof ? .32 : .22;
+    const gap = piece.roof === name ? .32 : .22;
     for (const axis of [new Vector3(1, 0, 0), new Vector3(0, 1, 0), new Vector3(0, 0, 1)]) {
       if (Math.abs(axis.dot(direction)) > .001) continue;
       for (const sign of [-1, 1]) {
