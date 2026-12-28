@@ -19,10 +19,10 @@ const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '
 const guides = new Map();
 const projectPages = new Map();
 
-async function shareMetadata({ project, displayName, assembly }, parts, print) {
+async function shareMetadata({ project, displayName, assembly, cameras }, parts, print) {
   const output = join(site, project);
   await mkdir(output, { recursive: true });
-  await shareImage(join(output, 'share.png'), parts, project);
+  await shareImage(join(output, 'share.png'), parts, cameras?.share ?? cameras?.initial);
   const bounds = new Box3();
   for (const part of parts) bounds.union(new Box3().setFromArray(part.vertices));
   const size = bounds.getSize(new Vector3()).toArray().map(n => Number(n.toFixed(1))).join(' × ');

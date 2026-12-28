@@ -1,3 +1,3 @@
-import { generatePortrait } from "../../../src/portrait/generate.ts";
+import { generatePortrait } from "../../_shared/portrait/generate.ts";
 
 await generatePortrait("indy");

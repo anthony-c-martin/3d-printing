@@ -30,7 +30,7 @@ test("explicit generation distinguishes unsupported steps from unknown projects"
   const imported = run("generate", "imported");
   assert.notEqual(imported.status, 0);
   assert.match(imported.stderr, /imported does not support generate/);
-  const invalid = run("generate", "../casper");
+  const invalid = run("generate", "../imported");
   assert.notEqual(invalid.status, 0);
   assert.match(invalid.stderr, /Unknown project/);
 });

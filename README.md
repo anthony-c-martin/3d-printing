@@ -4,21 +4,15 @@
 
 ## Projects
 
-| Model and assembly guide | What you'll print | Source |
-| --- | --- | --- |
-| [Blissful](https://anthony-c-martin.github.io/3d-printing/blissful/#guide) | A 1:64 Gibson 42 houseboat with two lift-off roofs, a furnished cabin, a tender and a kayak. | [Four colors](projects/blissful/blissful.3mf) · [Single color](projects/blissful/blissful-single.3mf) |
-| [Casper](https://anthony-c-martin.github.io/3d-printing/casper/#guide) | A 200 mm framed dog portrait with recessed seats for the colored pieces and a hidden wall mount. | [casper](projects/casper/source/) |
-| [Indy](https://anthony-c-martin.github.io/3d-printing/indy/#guide) | A matching four-color portrait with floppy ears, a pink tongue and a hand-lettered name plaque. | [indy](projects/indy/source/) |
-| [Sea Beastie](https://anthony-c-martin.github.io/3d-printing/sea-beastie/#guide) | A scale sailboat with raised sails, a display stand and a dinghy. | [sea-beastie](projects/sea-beastie/source/) |
-| [Snowflakes](https://anthony-c-martin.github.io/3d-printing/snowflakes/#guide) | Three 60 mm ornaments. Each prints flat in two pieces that slot together at right angles. | [snowflakes](projects/snowflakes/source/) |
+Browse the [project folders](projects/) for design sources, original archives, assembly guides and tests.
 
 Select **Plates** to see the print layout, or use **Explode** in an assembly view to see how the parts fit together.
 
-Share the project URL (e.g. `/indy/`) for a preview rendered from the assembled model. Append `#plates` or `#guide` to open a specific view. Older `?view=` links still open in the viewer.
+Share the project URL (`/<name>/`) for a preview rendered from the model. Append `#plates` or `#guide` to open a specific view. Older `?view=` links still open in the viewer.
 
 ## Printing
 
-Open the downloaded 3MF as a **project** in Bambu Studio to preserve plate layouts and filament assignments. The included profile targets a Bambu Lab P2S with a 0.4 mm nozzle. Check your printer, spools and sliced layers before printing. Blissful uses Bambu Studio estimates including AMS flushing. Other guides estimate time and material from geometry.
+Open the downloaded 3MF as a **project** in Bambu Studio to preserve plate layouts and filament assignments. The included profile targets a Bambu Lab P2S with a 0.4 mm nozzle. Check your printer, spools and sliced layers before printing. Guides use saved slice results when available and otherwise estimate time and material from geometry.
 
 ## Build from source
 
@@ -27,12 +21,19 @@ The designs use TypeScript and Replicad/OpenCascade WebAssembly. With **Node.js 
 ```sh
 npm ci
 npm run build
-npm run rebuild -- snowflakes
+npm run rebuild -- <name>
 ```
 
-Replace `snowflakes` with `casper`, `indy` or `sea-beastie` to build another project. The rebuild generates the CAD, packages the plates and checks the meshes. Look in `output/<project>/` for the combined 3MF and STEP files.
+Replace `<name>` with a project folder name. Rebuild runs the available CAD and packaging steps, then checks the generated archive under `output/<name>/` or the imported original.
 
-Blissful uses two imported Bambu Studio projects. Run `npm run check -- blissful projects/blissful/blissful-single.3mf` to check both archives.
+### Adding a project
+
+Create a kebab-case folder under `projects/`. No central registration is needed.
+
+- Provide `source/generate.ts` and/or `source/package.ts` to build `output/<name>/<name>.3mf`, or include an imported `<name>.3mf` in the project folder.
+- Add `guide.html` for instructions and `*.test.ts` for project-specific checks.
+- Optionally default-export a `ProjectConfig` from `project.ts` (see [the contract](src/projects.ts)). Supply `assemble` to enable Assembly, `explode` for part offsets, `cameras` for view and preview directions, and `plateLabel` or `partLabel` for guide labels. Set `groupByName` for multi-material meshes that form a single selectable part. Without a configuration the viewer shows Plates.
+- Keep reusable design families in `projects/_shared/`, which is excluded from project discovery.
 
 To build the full viewer and run the tests:
 

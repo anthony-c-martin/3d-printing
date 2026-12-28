@@ -16,16 +16,17 @@ export const scripts = new Map([
 
 export async function catalog(projects) {
   const models = new Map();
-  for (const { name, archivePath: path } of projects(root)) {
+  for (const { name, archivePath: path, config } of projects(root)) {
     const info = await stat(path, { throwIfNoEntry: false });
     if (!info?.isFile()) continue;
     const version = `${info.mtimeMs}-${info.size}`;
     const displayName = name.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
-    const views = ['blissful', 'casper', 'indy', 'sea-beastie', 'snowflakes'].includes(name) ? ['Assembly', 'Plates'] : ['Plates'];
+    const views = config.assemble ? ['Assembly', 'Plates'] : ['Plates'];
     for (const view of views) {
       const id = `${displayName} · ${view}`;
       const assembly = view !== 'Plates';
-      models.set(id, { id, project: name, displayName, view, path, assembly, version });
+      const cameras = assembly ? config.cameras : undefined;
+      models.set(id, { id, project: name, displayName, view, path, assembly, version, cameras });
     }
   }
   return models;

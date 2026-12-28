@@ -9,7 +9,7 @@
     "build": "tsc && npm run styles",
     "styles": "tailwindcss -i .github/extensions/print-workbench/viewer.css -o dist/viewer.css --minify",
     "pages": "npm run styles && npm run guides && node src/pages.mjs",
-    "test": "node --test src/*.test.ts",
+    "test": "node --test src/*.test.ts projects/*/*.test.ts",
     "generate": "node src/project.ts generate",
     "package": "node src/project.ts package",
     "check": "node src/project.ts check",

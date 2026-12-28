@@ -1,9 +1,10 @@
 import { Matrix4, Vector3 } from "three";
+import type { ProjectConfig } from "../../src/projects.ts";
 import type { Part } from "../../src/mesh.ts";
 import { plateCenter } from "../../src/package.ts";
 import { modelScale, plates } from "./source/design.ts";
 
-export function assembleBoat(parts: Part[], scale = modelScale) {
+function assemble(parts: Part[], scale = modelScale) {
   const placements = plates.flatMap(plate => plate.parts);
   return parts.map(part => {
     const index = placements.findIndex(p => p.name === part.name);
@@ -22,3 +23,20 @@ export function assembleBoat(parts: Part[], scale = modelScale) {
     return part;
   });
 }
+
+export default {
+  assemble,
+  cameras: { initial: [-.42, .28, 1] },
+  explode({ name, plate }, bounds, center) {
+    const offset = bounds.getCenter(new Vector3()).sub(center).multiplyScalar(.35);
+    offset.y = (plate - 2) * 8;
+    if (name.startsWith("04")) offset.y = -24;
+    if (name.startsWith("02")) offset.y = -16;
+    if (name.startsWith("03")) offset.z += name.endsWith("(2)") ? 24 : -24;
+    return offset.toArray();
+  },
+  partLabel(name, color) {
+    const filament = color.replace(/\b\w/g, c => c.toUpperCase()).replaceAll(" ", "-");
+    return name.replace(`-${filament}-`, " ").replaceAll("-", " ");
+  },
+} satisfies ProjectConfig;

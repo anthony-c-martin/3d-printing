@@ -17,10 +17,7 @@
     view or list to hide or isolate it. In Assembly, try the Explode slider.
     Copy the URL to share the selected view or guide. Each project has its own
     link preview, shared across the assembly, plates and guide.</p>
-  <p>In Blissful, select and hide Flybridge and Terrace to see inside the cabin.
-    Front faces the name above the bicycles. The guide includes a single-color download.</p>
-  <p>Casper and Indy use the designed layer heights. Sea Beastie’s assembly is
-    reconstructed from the mounting features. Plates shows the print layouts on
+  <p>Plates shows the print layouts on
     numbered 256 mm square beds with a 16 mm grid. Rotate underneath to inspect
     the contact faces. Fine lines mark sharp edges, including shallow recesses.</p>
 </details>
@@ -32,9 +29,8 @@
   <p>In a Copilot host with workspace extensions enabled, reload extensions and
     ask to open Print Workbench (<code>print-workbench-3d</code>). It starts
     locally on first use. Ask about a selected part using <code>inspect_selection</code>.</p>
-  <p>Run <code>npm run rebuild -- &lt;name&gt;</code> with <code>casper</code>,
-    <code>indy</code>, <code>sea-beastie</code> or <code>snowflakes</code>
-    to make each project available. Model changes
+  <p>Run <code>npm run rebuild -- &lt;name&gt;</code> with the project folder
+    name to make the model available. Model changes
     reload without resetting the camera. Selection and visibility last for the
     open panel. Rebuild and reload extensions after changing code or dimensions.</p>
 </details>
@@ -43,10 +39,10 @@
   <p>Use kebab-case folders under <code>projects/</code>. Keep an original
     <code>&lt;name&gt;.3mf</code> only for imported designs without CAD source.
     In VS Code, run the default build task and enter the project name,
-    or run <code>npm run rebuild -- casper</code>. To run individual steps:</p>
-  <pre>npm run generate -- casper
-npm run package -- casper
-npm run check -- casper</pre>
+    or run <code>npm run rebuild -- &lt;name&gt;</code>. To run individual steps:</p>
+  <pre>npm run generate -- &lt;name&gt;
+npm run package -- &lt;name&gt;
+npm run check -- &lt;name&gt;</pre>
   <p>Rebuild runs optional <code>source/generate.ts</code> and
     <code>source/package.ts</code> in order, then checks
     <code>output/&lt;name&gt;/&lt;name&gt;.3mf</code>. Projects without either
@@ -56,30 +52,17 @@ npm run check -- casper</pre>
     run <code>npm run check -- output/*/*.3mf</code>. It checks units,
     watertightness, winding and positive volume, not printability. Overall
     extents span all virtual beds.</p>
-  <p>Blissful uses the original four-color and single-color 3MF projects.
-    Run <code>npm run check -- blissful projects/blissful/blissful-single.3mf</code>
-    to verify both. If you replace either file, re-slice it and update its
-    SHA-256, total seconds and filament weight in <code>slicing.json</code>
-    along with the matching guide text.</p>
-  <p>Casper and Indy share dimensions in <code>src/portrait/design.ts</code>
-    and use separate outlines in <code>casper.json</code> and <code>indy.json</code>.
-    The builder writes the front view, placement PDF, assembly STEP and plate
-    STEP/3MF pairs to <code>output/&lt;name&gt;/</code>.
-    Use the 3D viewer to inspect the assembly and backing.</p>
-  <p>Sea Beastie uses lofted hull sections and extruded sketches for the rig,
-    davits and stand details. Change <code>modelScale</code> in
-    <code>projects/sea-beastie/source/design.ts</code> to resize all parts,
-    assemblies and plate offsets. Rebuild the model and viewer together.
-    The davit and locator are each placed twice. Both projects use
-    <code>src/p2s-profile.json</code>. Packaging verifies plate placement,
+  <p>The shared preset lives in <code>src/p2s-profile.json</code>.
+    Packaging verifies plate placement,
     colors and mesh volumes without running a slicer.</p>
 </details>
 <details>
   <summary>Guides and GitHub Pages</summary>
   <p>Edit the project’s <code>guide.html</code> fragment.
     <code>npm run guides</code> rebuilds editable models and writes top-down
-    previews and estimates under <code>output/</code>. Blissful uses saved Bambu Studio
-    slice results including AMS flushing. For other models the builder approximates walls,
+    previews and estimates under <code>output/</code>. A single-plate project can
+    supply saved slicer estimates in <code>slicing.json</code> to account for AMS
+    flushing. Otherwise the builder approximates walls,
     skins and infill from the mesh and print profile, then estimates time from
     material flow, perimeter area and layers. It does not simulate supports,
     purging or travel. Commit only source files.</p>

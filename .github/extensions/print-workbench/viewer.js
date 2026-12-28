@@ -258,7 +258,7 @@ async function load(info, state) {
   const ticket = ++request;
   const preserve = current?.id === info.id;
   $('status').textContent = 'Loading model…';
-  const { parts, beds: centers } = await api(published ? `./${info.slug}.json${revision}` : `/model?id=${encodeURIComponent(info.id)}`);
+  const { parts, beds: centers, offsets } = await api(published ? `./${info.slug}.json${revision}` : `/model?id=${encodeURIComponent(info.id)}`);
   if (ticket !== request) return;
   if (published) {
     $('guide').hidden = !info.guide;
@@ -297,6 +297,7 @@ async function load(info, state) {
     mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 30), edges));
     mesh.name = name;
     mesh.userData.plate = plate;
+    if (info.assembly) mesh.userData.offset = new THREE.Vector3().fromArray(offsets[name]);
     pieces.add(mesh);
     if (!partBounds.has(name)) {
       partBounds.set(name, new THREE.Box3());
@@ -308,28 +309,6 @@ async function load(info, state) {
   const center = box.getCenter(new THREE.Vector3());
   pieces.position.copy(center).negate();
   beds.position.copy(pieces.position);
-  const boat = info.assembly && info.project === 'sea-beastie';
-  if (info.assembly) for (const mesh of pieces.children) {
-    const bounds = partBounds.get(mesh.name);
-    const offset = bounds.getCenter(new THREE.Vector3()).sub(center);
-    if (boat) {
-      offset.multiplyScalar(.35);
-      offset.y = (mesh.userData.plate - 2) * 8;
-      if (mesh.name.startsWith('04')) offset.y = -24;
-      if (mesh.name.startsWith('02')) offset.y = -16;
-      if (mesh.name.startsWith('03')) offset.z += mesh.name.endsWith('(2)') ? 24 : -24;
-    } else if (info.project === 'blissful') {
-      // The roofs lift off the pins. The loose boats move out alongside the hull.
-      const roof = mesh.name === 'Flybridge' || mesh.name === 'Terrace';
-      offset.set(0, roof ? 47 : 0, mesh.name === 'Tender' ? 22 : mesh.name === 'Kayak' ? 13 : 0);
-    } else if (info.project === 'snowflakes') {
-      offset.set(0, mesh.name.endsWith('-Hanger') ? 33 : -33, 0);
-    } else {
-      offset.multiplyScalar(.22);
-      offset.z = (bounds.min.z - center.z) * 10;
-    }
-    mesh.userData.offset = offset;
-  }
   for (const name of hidden) if (!pieces.getObjectByName(name)) hidden.delete(name);
   $('size').textContent = `${info.assembly ? 'Assembly' : 'Layout'} · ${dimensions(box)}`;
   span = Math.max(...box.getSize(new THREE.Vector3()).toArray()) * .59;
@@ -337,12 +316,7 @@ async function load(info, state) {
   current = info;
   if (published && !preserve) showPanel();
   refresh();
-  if (!preserve) {
-    if (info.assembly && info.project === 'snowflakes') view(.46, .24, 1);
-    else if (info.assembly && info.project === 'blissful') view(...bowAngle);
-    else if (boat) view(-.42, .28, 1);
-    else view(0, info.assembly ? -.35 : 0, 1);
-  }
+  if (!preserve) view(...(info.cameras?.initial ?? [0, info.assembly ? -.35 : 0, 1]));
 }
 
 async function poll() {
@@ -373,8 +347,6 @@ async function poll() {
   if (!published) setTimeout(poll, 1600);
 }
 
-const bowAngle = [-.89, .705, 1];
-
 function start() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -383,10 +355,9 @@ function start() {
   controls.addEventListener('change', draw);
   renderer.setAnimationLoop(() => controls.update());
   new ResizeObserver(resize).observe(canvas.parentElement);
-  const houseboat = () => current?.assembly && current.project === 'blissful';
-  $('front').onclick = () => houseboat() ? view(-1, 0, 0) : view(0, 0, 1);
-  $('angle').onclick = () => houseboat() ? view(...bowAngle) : view(.45, -.8, 1);
-  $('back').onclick = () => houseboat() ? view(1, 0, 0) : view(0, 0, -1);
+  $('front').onclick = () => view(...(current?.cameras?.front ?? [0, 0, 1]));
+  $('angle').onclick = () => view(...(current?.cameras?.angle ?? [.45, -.8, 1]));
+  $('back').onclick = () => view(...(current?.cameras?.back ?? [0, 0, -1]));
   $('fit').onclick = fit;
   $('plus').onclick = () => zoom(1.2);
   $('minus').onclick = () => zoom(1 / 1.2);

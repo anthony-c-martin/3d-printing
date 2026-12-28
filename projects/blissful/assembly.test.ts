@@ -3,9 +3,9 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { Box3, Ray, Vector3 } from "three";
-import { readParts, volume } from "./mesh.ts";
-import { checkPlacement } from "./package.ts";
-import { viewerModel } from "./viewer.ts";
+import { readParts, volume } from "../../src/mesh.ts";
+import { checkPlacement } from "../../src/package.ts";
+import { viewerModel } from "../../src/viewer.ts";
 
 const path = "projects/blissful/blissful.3mf";
 

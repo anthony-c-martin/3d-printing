@@ -4,8 +4,7 @@ description: Design printable parts, verify fit, package Bambu Studio multi-plat
 ---
 
 Use Node.js 24+, `npm ci` and `npm run build` from the workspace root.
-Use `src/portrait/generate.ts` as a working Replicad/OpenCascade
-and GEOS WebAssembly example. Create a separate script per design, with
+Use Replicad/OpenCascade and GEOS WebAssembly. Create a separate script per design, with
 dimensions in millimeters at the top. Ask for missing fit-critical dimensions
 and distinguish nominal measurements from clearance.
 
@@ -22,31 +21,23 @@ and any remaining slicer checks. Do not send jobs to a printer.
 
 ### Project layout and publication
 
-- Use matching kebab-case names for project folders and output archives, e.g. `projects/sea-beastie/` and `output/sea-beastie/sea-beastie.3mf`. Keep display names in the guides and viewer. Keep editable CAD scripts, mesh inputs and traced outlines in `source/`.
+- Use matching kebab-case names for `projects/<name>/` and `output/<name>/<name>.3mf`. Keep display names in the guides and viewer. Keep editable CAD scripts, mesh inputs and traced outlines in `source/`.
 - Use optional `source/generate.ts` and `source/package.ts` entry points, not project-specific npm scripts or VS Code tasks. `npm run rebuild -- <name>` runs available steps and checks the resulting `output/<name>/<name>.3mf`, or checks the published archive for imported projects without either step.
-- For Casper, run these commands from the workspace root, in order:
-
-  ```sh
-  npm run generate -- casper
-  npm run package -- casper
-  npm run check -- casper
-  ```
-
-- Commit source inputs only. Both projects use `src/p2s-profile.json` for the shared Bambu preset. Keep generated archives, STEP, PDF, images and estimates under ignored `output/<name>/`. Keep a 3MF in a project only if it is the sole source.
-- Sea Beastie uses Replicad solids and recovered 2D outlines in `sketches.json`. Change `modelScale` in `projects/sea-beastie/source/design.ts` and rebuild the model and viewer. This scales joint clearances too. Keep the CAD and viewer on the same assembly poses.
-- Put part labels in `src/guides.ts` and assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and generates `print.json` and top-down mesh previews. `npm run pages` includes this step without a slicer. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
+- Commit source inputs only. Use `src/p2s-profile.json` for the shared Bambu preset. Keep generated archives, STEP, PDF, images and estimates under ignored `output/<name>/`. Keep a 3MF in a project only if it is the sole source.
+- Keep assembly transforms, camera directions, explode offsets and guide labels in the project's `project.ts` default export using `ProjectConfig` from `src/projects.ts`. Keep project tests beside it in `*.test.ts`. Share design-family code under `projects/_shared/`. Rebuild the model and viewer together after scale changes, and check the scaled joint clearances.
+- Put assembly instructions in each project's `guide.html` fragment. Link assets relative to `output/<name>/`. `npm run guides` rebuilds editable projects and generates `print.json` and top-down mesh previews. `npm run pages` includes this step without a slicer. Check the in-app guides, images, counts, estimates and totals. Keep general instructions in `src/workbench.html`, not READMEs.
 - For interactive inspection, open the `print-workbench-3d` workspace canvas and call `inspect_selection` to identify the user's selected part. Rebuild editable projects first; both assembly and plate views use generated packages or imported originals. Do not infer assembled positions from print-bed coordinates alone.
 
 ### Photo portraits
 
-- When the user requests an image-model concept, give the model the original photo for likeness and a separate frame preview for style. Ask it to replace only the portrait, keeping the frame, lettering and filament palette. For Indy, preserving the uneven ears, sloping eye line, off-center blaze and long muzzle worked better than drawing a generic smiling dog with round eyes.
+- When the user requests an image-model concept, give the model the original photo for likeness and a separate frame preview for style. Ask it to replace only the portrait, keeping the frame, lettering and filament palette. Preserve distinctive asymmetries, eye position and facial proportions rather than generic cartoon features.
 - Request a straight-on, flat-color print with broad, connected fur shapes instead of gradients or hairlines. Compare the concept with the photo and get approval before tracing. Treat the image as an art reference, not dimensionally accurate CAD.
-- Separate the approved image into color regions, merge or remove tiny islands and smooth fragile tips. Preserve defining negative spaces such as the eye openings, nostrils and tongue groove. Save editable outlines like `projects/indy/source/indy.json`, reuse `src/portrait/` for fitting and extrusion, and compare the rebuilt front view with both references.
+- Separate the approved image into color regions, merge or remove tiny islands and smooth fragile tips. Preserve defining negative spaces such as the eye openings, nostrils and tongue groove. Save editable outlines in `projects/<name>/source/<name>.json`, reuse `projects/_shared/portrait/` for fitting and extrusion, and compare the rebuilt front view with both references.
 - Keep precise frame geometry separate from generated artwork. For interchangeable decorations, repeat one master outline per shape and check every copy against every matching pocket after fitting: clipping can break symmetry. Mirrored flat pieces can be turned over; note this in the guide.
 
 ### Fit and print time
 
-- For layered glue-ups, recess each receiving surface and extend the insert down by the same depth to preserve visible relief. Casper uses 0.4 mm seats at 0.2 mm layers, 0.22 mm clearance **per side** and a target 0.55 mm divider. These are starting values, not guaranteed printer tolerances.
+- For layered glue-ups, recess each receiving surface and extend the insert down by the same depth to preserve visible relief. Try 0.4 mm seats at 0.2 mm layers, 0.22 mm clearance **per side** and a target 0.55 mm divider. These are starting values, not guaranteed printer tolerances.
 - Check mesh sections just above and below each seat floor, in common assembly coordinates. Verify through-holes, screw entry and travel, retaining lips, roof thickness and bridges separately. Check the sliced preview for missing thin details and recommend a dry fit.
 - Compare slicer results before and after changes, not CAD volume alone. Broad solid skins and bridging can dominate time. Prefer local reinforcement over thickening an entire panel, and scope shell overrides to the affected object.
 

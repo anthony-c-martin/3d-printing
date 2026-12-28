@@ -6,9 +6,9 @@ import {
   assembleWire, basicFaceExtrusion, isShape3D, makeBox, makeCompound,
   makeCylinder, makeFace, makeLine, setOC, type Shape3D, Vector,
 } from "replicad";
-import { meshXml, write3mf } from "../export.ts";
-import { saveStep, tessellate, type Piece } from "../cad.ts";
-import type { Mesh } from "../mesh.ts";
+import { meshXml, write3mf } from "../../../src/export.ts";
+import { saveStep, tessellate, type Piece } from "../../../src/cad.ts";
+import type { Mesh } from "../../../src/mesh.ts";
 import { clearance, colors, elevation, plates, pocketDepth, thickness } from "./design.ts";
 import { fit, type Point, type Profile } from "./profiles.ts";
 
