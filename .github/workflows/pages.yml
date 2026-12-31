@@ -18,12 +18,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
+        id: node
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npm run build
+      - uses: actions/cache@v4
+        with:
+          path: output
+          key: project-outputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json', 'src/**', 'projects/**') }}
+          restore-keys: project-outputs-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-
       - run: npm run pages
+        env:
+          REUSE_PROJECT_OUTPUTS: '1'
       - run: npm test
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request'

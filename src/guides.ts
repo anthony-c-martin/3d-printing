@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { isFile, projects } from "./projects.ts";
 import { estimatePart, writePreview } from "./plate.ts";
 import { archive, field, readParts } from "./mesh.ts";
@@ -11,8 +12,39 @@ function duration(seconds: number) {
   return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
+function fingerprint(folder: string) {
+  const files = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile())
+    .map(entry => join(entry.parentPath, entry.name))
+    .sort();
+  const hash = createHash("sha256");
+  for (const file of files) {
+    hash.update(JSON.stringify(relative(folder, file)));
+    hash.update(createHash("sha256").update(readFileSync(file)).digest());
+  }
+  return hash.digest("hex");
+}
+
+const reuse = process.env.REUSE_PROJECT_OUTPUTS === "1";
+const shared = reuse ? createHash("sha256")
+  .update(process.version)
+  .update(readFileSync("package-lock.json"))
+  .update(fingerprint("src"))
+  .update(fingerprint("projects/_shared"))
+  .digest("hex") : "";
+
 for (const { name, folder, output, steps, archivePath: path, config: project } of projects()) {
-  if (steps.length) execFileSync(process.execPath, ["src/project.ts", "rebuild", name], { stdio: "inherit" });
+  if (steps.length) {
+    const stamp = join(output, ".build-fingerprint");
+    const inputs = reuse ? shared + fingerprint(folder) : "";
+    if (reuse && isFile(path) && isFile(stamp) && readFileSync(stamp, "utf8") === inputs) {
+      console.log(`Reusing generated outputs for ${name}`);
+    } else {
+      rmSync(stamp, { force: true });
+      execFileSync(process.execPath, ["src/project.ts", "rebuild", name], { stdio: "inherit" });
+      if (reuse) writeFileSync(stamp, inputs);
+    }
+  }
   if (!isFile(`${folder}/guide.html`)) continue;
   const { settings, config } = archive(path);
   const meshes = readParts(path);
