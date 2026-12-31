@@ -10,10 +10,10 @@
   * { border-color: var(--cp-border); }
   :focus-visible { @apply outline-2 outline-offset-2 outline-(--cp-accent); }
   main { background: radial-gradient(var(--cp-border) .8px, transparent 1px) 0 0 / 20px 20px; }
-  button, select, #project a {
+  button, select, #project a, #repository {
     @apply inline-flex min-h-9 cursor-pointer items-center justify-center gap-1.5 rounded-[.625rem] border bg-(--cp-surface) px-2 text-xs font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-sm;
   }
-  button:enabled:hover, select:hover, #project a:hover { @apply border-(--cp-accent); }
+  button:enabled:hover, select:hover, #project a:hover, #repository:hover { @apply border-(--cp-accent); }
   button:disabled { @apply cursor-default opacity-45; }
 }
 

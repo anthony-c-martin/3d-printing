@@ -220,10 +220,6 @@ function showPanel() {
       link.href = projectUrl(info, 'guide').href;
       $('projects').append(link);
     }
-    const repo = document.createElement('a');
-    repo.href = 'https://github.com/anthony-c-martin/3d-printing';
-    repo.textContent = 'Source on GitHub';
-    content.append(repo);
   } else {
     const title = document.createElement('h2');
     title.textContent = current.displayName;

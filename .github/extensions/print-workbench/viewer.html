@@ -80,14 +80,20 @@ html[data-theme="dark"] {
   </div>
   <select class="min-w-0 flex-1 font-semibold sm:flex-none" id="model" aria-label="Project"></select>
   <nav class="segmented max-sm:order-last max-sm:w-full" id="views" aria-label="Project views"></nav>
-  <nav class="ml-auto flex items-center gap-1" id="project" aria-label="Project" hidden>
-    <a id="index" href="#projects">Projects</a>
-    <a id="guide" href="#guide" aria-label="Assembly guide"><span class="hidden lg:inline">Assembly guide</span><span class="lg:hidden">Guide</span></a>
-    <a id="download" class="primary" download aria-label="Download 3MF">
-      <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
-      <span><span class="hidden lg:inline">Download </span>3MF</span>
+  <div class="ml-auto hidden items-center gap-1 [[data-published]_&]:flex">
+    <nav class="flex items-center gap-1" id="project" aria-label="Project" hidden>
+      <a id="index" href="#projects">Projects</a>
+      <a id="guide" href="#guide" aria-label="Assembly guide"><span class="hidden lg:inline">Assembly guide</span><span class="lg:hidden">Guide</span></a>
+      <a id="download" class="primary" download aria-label="Download 3MF">
+        <svg class="size-4" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>
+        <span><span class="hidden lg:inline">Download </span>3MF</span>
+      </a>
+    </nav>
+    <a id="repository" href="https://github.com/anthony-c-martin/3d-printing" aria-label="GitHub repository" title="GitHub repository">
+      <span>GitHub</span>
+      <svg class="hidden size-4 sm:block" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 5h6v6m0-6-9 9m9-1v6H5V5h6"/></svg>
     </a>
-  </nav>
+  </div>
 </header>
 <div id="workspace" class="flex min-h-0 flex-1">
 <main class="flex min-w-0 flex-1 flex-col items-center gap-2 overflow-hidden p-2 sm:p-3">
